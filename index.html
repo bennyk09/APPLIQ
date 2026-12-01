@@ -3,375 +3,405 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>APPLIQ — Field Mapping &amp; Crop Protection Platform</title>
+  <title>APPLIQ — Agricultural Field Mapping &amp; Pesticide Decision Support</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
   <style>
     :root {
-      --bg-page: #f5f6f0;
+      --bg-app: #f1f5f9;
       --surface: #ffffff;
-      --surface-soft: #eef1e8;
-      --forest-900: #14331f;
-      --forest-800: #1b462a;
-      --forest-700: #255c38;
-      --lime-accent: #c7ea63;
-      --lime-hover: #b8df4d;
-      --card-sage: #e6f2d6;
-      --text-dark: #162219;
-      --text-muted: #617063;
-      --border: #e2e6dc;
-      --danger: #b42318;
-      --danger-bg: #fef3f2;
+      --surface-alt: #f8fafc;
+      --sidebar-bg: #0f172a;
+      --sidebar-hover: #1e293b;
+      --sidebar-active: #0f766e;
+      --teal-700: #0f766e;
+      --teal-800: #115e59;
+      --teal-50: #f0fdfa;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --border: #e2e8f0;
+      --danger: #b91c1c;
+      --danger-bg: #fef2f2;
+      --success: #15803d;
+      --success-bg: #f0fdf4;
+      --warn: #b45309;
+      --warn-bg: #fffbeb;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
 
     body {
       font-family: "Inter", system-ui, -apple-system, sans-serif;
-      background-color: var(--bg-page);
-      color: var(--text-dark);
+      background: var(--bg-app);
+      color: var(--text-primary);
       line-height: 1.5;
-      -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
     }
 
-    h1, h2, h3, .brand-name {
-      font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
-      letter-spacing: -0.02em;
+    .mono { font-family: "IBM Plex Mono", ui-monospace, monospace; }
+
+    /* App Shell Layout */
+    .app-shell {
+      display: grid;
+      grid-template-columns: 250px 1fr;
+      min-height: 100vh;
     }
 
-    /* Top Header */
-    .navbar {
-      background: var(--surface);
-      border-bottom: 1px solid var(--border);
-      position: sticky;
-      top: 0;
-      z-index: 40;
+    @media (max-width: 900px) {
+      .app-shell { grid-template-columns: 1fr; }
     }
 
-    .navbar-inner {
-      max-width: 1180px;
-      margin: 0 auto;
-      padding: 0.75rem 1.5rem;
+    /* Left Navigation Sidebar */
+    .sidebar {
+      background: var(--sidebar-bg);
+      color: #f8fafc;
+      padding: 1.25rem 1rem;
       display: flex;
-      align-items: center;
+      flex-direction: column;
       justify-content: space-between;
-      gap: 1rem;
+      border-right: 1px solid #1e293b;
     }
 
-    .brand {
+    .brand-block {
       display: flex;
       align-items: center;
-      gap: 0.65rem;
-      text-decoration: none;
-      color: var(--forest-900);
+      gap: 0.7rem;
+      padding: 0.25rem 0.5rem 1.25rem;
+      border-bottom: 1px solid #1e293b;
+      margin-bottom: 1.25rem;
     }
 
-    .brand-badge {
+    .brand-mark {
       width: 36px;
       height: 36px;
-      border-radius: 10px;
-      background: var(--forest-800);
-      color: #a9ea6c;
+      border-radius: 8px;
+      background: var(--teal-700);
+      color: #ffffff;
       display: grid;
       place-items: center;
       flex-shrink: 0;
     }
 
-    .brand-badge.small { width: 28px; height: 28px; border-radius: 8px; }
-
-    .brand-name {
-      font-size: 1.12rem;
-      font-weight: 800;
-      letter-spacing: 0.03em;
-      color: var(--forest-900);
-    }
-
-    .nav-actions { display: flex; align-items: center; gap: 0.55rem; }
-
-    .pill-control {
-      border-radius: 999px;
-      font-family: "Plus Jakarta Sans", sans-serif;
+    .brand-title {
+      font-size: 1.15rem;
       font-weight: 700;
-      font-size: 0.82rem;
-      padding: 0.48rem 0.95rem;
-      cursor: pointer;
-      border: 1px solid var(--border);
-      transition: all 0.15s ease;
-    }
-
-    .lang-pill { background: var(--surface); color: var(--text-dark); }
-    .signin-pill { background: var(--forest-900); color: #ffffff; border-color: var(--forest-900); padding: 0.5rem 1.15rem; }
-    .signout-pill { background: var(--surface); color: var(--text-dark); }
-    .logged-in-group { display: flex; align-items: center; gap: 0.5rem; }
-
-    .role-tag {
-      font-size: 0.72rem;
-      font-weight: 700;
-      padding: 0.25rem 0.65rem;
-      border-radius: 999px;
-      background: var(--card-sage);
-      color: var(--forest-900);
-      border: 1px solid #cce0b2;
-    }
-
-    .avatar-circle {
-      width: 34px;
-      height: 34px;
-      border-radius: 50%;
-      background: var(--card-sage);
-      color: var(--forest-900);
-      font-family: "Plus Jakarta Sans", sans-serif;
-      font-weight: 800;
-      font-size: 0.78rem;
-      display: grid;
-      place-items: center;
-      border: 1px solid #d4e5bd;
-    }
-
-    .main-container { max-width: 1120px; margin: 0 auto; padding: 1.5rem 1.5rem 4rem; }
-
-    /* Sub-Header & Role Switch */
-    .context-bar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 1rem;
-      margin-bottom: 1rem;
-    }
-
-    .eyebrow {
+      letter-spacing: 0.04em;
       display: block;
+      line-height: 1.1;
+    }
+
+    .brand-sub {
+      font-size: 0.72rem;
+      color: #94a3b8;
+      display: block;
+    }
+
+    .nav-section-label {
       font-size: 0.68rem;
       font-weight: 700;
       letter-spacing: 0.08em;
       text-transform: uppercase;
-      color: var(--text-muted);
-      margin-bottom: 0.15rem;
+      color: #64748b;
+      padding: 0 0.65rem;
+      margin-bottom: 0.5rem;
     }
 
-    .context-sub { font-size: 0.85rem; color: var(--text-muted); }
-
-    .segmented-switch {
-      display: inline-flex;
-      background: #ebeee5;
-      padding: 0.26rem;
-      border-radius: 999px;
-      border: 1px solid var(--border);
-    }
-
-    .switch-btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.4rem;
-      border: none;
-      background: transparent;
-      padding: 0.42rem 1rem;
-      border-radius: 999px;
-      font-family: "Plus Jakarta Sans", sans-serif;
-      font-weight: 700;
-      font-size: 0.82rem;
-      color: var(--text-muted);
-      cursor: pointer;
-    }
-
-    .switch-btn.active {
-      background: var(--surface);
-      color: var(--forest-900);
-      box-shadow: 0 2px 6px rgba(20, 51, 31, 0.08);
-    }
-
-    /* Forest-Green Hero Card */
-    .hero-card {
-      background: linear-gradient(125deg, #163d23 0%, #245b35 55%, #184326 100%);
-      border-radius: 22px;
-      padding: 2.15rem 2.4rem;
-      color: #ffffff;
-      display: grid;
-      grid-template-columns: 1.45fr 0.55fr;
-      align-items: center;
-      gap: 1.75rem;
-      box-shadow: 0 14px 32px rgba(20, 51, 31, 0.14);
-      margin-bottom: 2rem;
-    }
-
-    @media (max-width: 880px) {
-      .hero-card { grid-template-columns: 1fr; padding: 1.75rem; }
-      .hero-visual { display: none; }
-    }
-
-    .hero-eyebrow {
-      display: inline-block;
-      font-size: 0.68rem;
-      font-weight: 700;
-      letter-spacing: 0.1em;
-      text-transform: uppercase;
-      color: var(--lime-accent);
-      margin-bottom: 0.55rem;
-    }
-
-    .hero-title {
-      font-size: clamp(1.7rem, 3vw, 2.35rem);
-      font-weight: 800;
-      line-height: 1.15;
-      margin-bottom: 0.7rem;
-      max-width: 20ch;
-    }
-
-    .hero-subtitle {
-      font-size: 0.9rem;
-      color: rgba(255, 255, 255, 0.85);
-      max-width: 54ch;
-      margin-bottom: 1.5rem;
-    }
-
-    .action-bar {
-      background: var(--surface);
-      border-radius: 14px;
-      padding: 0.5rem 0.55rem 0.5rem 1.1rem;
+    .nav-list {
       display: flex;
-      align-items: center;
-      gap: 0.85rem;
-      color: var(--text-dark);
-      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.16);
-      flex-wrap: wrap;
+      flex-direction: column;
+      gap: 0.3rem;
     }
 
-    .action-field { display: flex; flex-direction: column; min-width: 125px; flex: 1; }
-    .action-label { font-size: 0.62rem; font-weight: 700; letter-spacing: 0.06em; color: var(--text-muted); }
-    .action-select, .action-input {
-      border: none;
-      background: transparent;
-      font-family: "Plus Jakarta Sans", sans-serif;
-      font-weight: 700;
-      font-size: 0.85rem;
-      color: var(--text-dark);
-      padding: 0.18rem 0;
-      outline: none;
+    .nav-item {
       width: 100%;
-    }
-    .action-static { font-family: "Plus Jakarta Sans", sans-serif; font-weight: 700; font-size: 0.84rem; color: var(--forest-800); padding: 0.18rem 0; }
-    .action-divider { width: 1px; height: 28px; background: var(--border); }
-
-    .lime-cta-btn {
-      background: var(--lime-accent);
-      color: var(--forest-900);
-      border: none;
-      border-radius: 10px;
-      padding: 0.78rem 1.3rem;
-      font-family: "Plus Jakarta Sans", sans-serif;
-      font-weight: 800;
-      font-size: 0.86rem;
-      display: inline-flex;
-      align-items: center;
-      gap: 0.4rem;
-      cursor: pointer;
-      white-space: nowrap;
-    }
-    .lime-cta-btn:hover { background: var(--lime-hover); }
-
-    .hero-visual { display: grid; place-items: center; }
-    .ring { border-radius: 50%; display: grid; place-items: center; }
-    .ring-outer { width: 210px; height: 210px; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.07); }
-    .ring-inner { width: 142px; height: 142px; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.09); }
-    .hero-emblem {
-      width: 84px;
-      height: 84px;
-      border-radius: 22px;
-      background: rgba(199, 234, 99, 0.14);
-      border: 1px solid rgba(199, 234, 99, 0.32);
-      display: grid;
-      place-items: center;
-    }
-
-    /* --- MILESTONE 1: FIELD MAPPING & GIS STUDIO --- */
-    .gis-studio {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 22px;
-      padding: 1.5rem;
-      margin-bottom: 2.25rem;
-      box-shadow: 0 6px 22px rgba(20, 51, 31, 0.06);
-    }
-
-    .gis-header {
       display: flex;
+      align-items: center;
       justify-content: space-between;
-      align-items: flex-start;
-      flex-wrap: wrap;
-      gap: 1rem;
-      margin-bottom: 1.15rem;
+      gap: 0.65rem;
+      padding: 0.65rem 0.75rem;
+      border-radius: 8px;
+      border: none;
+      background: transparent;
+      color: #cbd5e1;
+      font-size: 0.88rem;
+      font-weight: 500;
+      cursor: pointer;
+      text-align: left;
+      transition: background 0.15s ease, color 0.15s ease;
     }
 
-    .gis-status-bar {
+    .nav-item:hover {
+      background: var(--sidebar-hover);
+      color: #ffffff;
+    }
+
+    .nav-item.active {
+      background: var(--sidebar-active);
+      color: #ffffff;
+      font-weight: 600;
+    }
+
+    .nav-item-left {
       display: flex;
-      flex-wrap: wrap;
       align-items: center;
+      gap: 0.6rem;
+    }
+
+    .nav-pill {
+      font-size: 0.65rem;
+      font-weight: 700;
+      padding: 0.12rem 0.45rem;
+      border-radius: 4px;
+      background: rgba(255, 255, 255, 0.14);
+      color: #e2e8f0;
+    }
+
+    /* Sidebar Footer Account & Sync Box */
+    .sidebar-footer {
+      margin-top: 2rem;
+      padding-top: 1rem;
+      border-top: 1px solid #1e293b;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .account-box {
+      background: #1e293b;
+      border-radius: 10px;
+      padding: 0.75rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
       gap: 0.5rem;
     }
 
-    .gnss-pill, .sync-status, .movement-pill {
+    .account-meta {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      min-width: 0;
+    }
+
+    .avatar-badge {
+      width: 32px;
+      height: 32px;
+      border-radius: 6px;
+      background: var(--teal-700);
+      color: #ffffff;
       font-size: 0.75rem;
       font-weight: 700;
-      padding: 0.3rem 0.75rem;
-      border-radius: 999px;
-      border: 1px solid var(--border);
-      background: var(--bg-page);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
     }
 
-    .gnss-pill.good, .sync-status.synced { background: #ecfdf3; color: #15803d; border-color: #bbf7d0; }
-    .gnss-pill.weak, .sync-status.pending { background: #fffbeb; color: #b45309; border-color: #fde68a; }
-    .gnss-pill.poor, .sync-status.offline { background: #fef2f2; color: #b91c1c; border-color: #fecaca; }
-
-    .gis-toolbar {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 0.75rem;
-      background: var(--bg-page);
-      padding: 0.65rem 0.85rem;
-      border-radius: 14px;
-      border: 1px solid var(--border);
-      margin-bottom: 1rem;
+    .account-name {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: #f8fafc;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 115px;
     }
 
-    .toolbar-group { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; }
+    .account-role {
+      font-size: 0.68rem;
+      color: #94a3b8;
+      text-transform: uppercase;
+      font-weight: 600;
+    }
 
-    .tool-btn, .tool-select {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 9px;
-      padding: 0.45rem 0.75rem;
-      font-family: "Plus Jakarta Sans", sans-serif;
-      font-weight: 700;
-      font-size: 0.78rem;
-      color: var(--text-dark);
+    .sidebar-auth-btn {
+      width: 100%;
+      padding: 0.6rem 0.85rem;
+      border-radius: 8px;
+      border: none;
+      background: var(--teal-700);
+      color: #ffffff;
+      font-weight: 600;
+      font-size: 0.84rem;
       cursor: pointer;
     }
 
-    .tool-btn.active { background: var(--forest-900); color: #ffffff; border-color: var(--forest-900); }
-    .tool-btn:hover:not(.active) { background: var(--surface-soft); }
+    .sidebar-auth-btn:hover { background: var(--teal-800); }
 
-    .gis-workspace-grid {
+    .sidebar-signout-btn {
+      padding: 0.35rem 0.6rem;
+      border-radius: 6px;
+      border: 1px solid #334155;
+      background: transparent;
+      color: #cbd5e1;
+      font-size: 0.74rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .sidebar-signout-btn:hover { background: #334155; color: #ffffff; }
+
+    /* Main Content Area */
+    .main-area {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    /* Top Telemetry Header */
+    .telemetry-bar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0.85rem 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.85rem;
+    }
+
+    .page-heading h1 {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .page-heading p {
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+    }
+
+    .telemetry-pills {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    .status-chip {
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 0.3rem 0.7rem;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--text-secondary);
+    }
+
+    .status-chip.good, .status-chip.synced {
+      background: var(--success-bg);
+      color: var(--success);
+      border-color: #bbf7d0;
+    }
+
+    .status-chip.weak, .status-chip.pending {
+      background: var(--warn-bg);
+      color: var(--warn);
+      border-color: #fde68a;
+    }
+
+    .status-chip.poor, .status-chip.offline {
+      background: var(--danger-bg);
+      color: var(--danger);
+      border-color: #fecaca;
+    }
+
+    .lang-btn {
+      padding: 0.32rem 0.75rem;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-primary);
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .lang-btn:hover { background: var(--surface-alt); }
+
+    /* Workspace Container */
+    .workspace-body {
+      padding: 1.25rem 1.5rem 2.5rem;
+      max-width: 1320px;
+      width: 100%;
+    }
+
+    /* Map Studio Controls */
+    .map-toolbar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.65rem 0.85rem;
+      margin-bottom: 1rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+    }
+
+    .tool-cluster {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+    }
+
+    .ctrl-btn, .ctrl-select {
+      padding: 0.45rem 0.8rem;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--text-primary);
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .ctrl-btn.active {
+      background: var(--sidebar-bg);
+      color: #ffffff;
+      border-color: var(--sidebar-bg);
+    }
+
+    .ctrl-btn:hover:not(.active) { background: #e2e8f0; }
+
+    /* Map + Right Inspector Split */
+    .map-grid {
       display: grid;
-      grid-template-columns: 1.55fr 0.85fr;
-      gap: 1.25rem;
+      grid-template-columns: 1fr 350px;
+      gap: 1rem;
       align-items: start;
     }
 
-    @media (max-width: 920px) {
-      .gis-workspace-grid { grid-template-columns: 1fr; }
+    @media (max-width: 1050px) {
+      .map-grid { grid-template-columns: 1fr; }
+    }
+
+    .map-frame {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
     }
 
     #appliq-map {
       width: 100%;
-      height: 430px;
-      border-radius: 16px;
-      border: 1px solid var(--border);
+      height: 510px;
       z-index: 1;
+    }
+
+    .map-caption-bar {
+      padding: 0.55rem 0.9rem;
+      background: var(--surface-alt);
+      border-top: 1px solid var(--border);
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.5rem;
     }
 
     .vertex-pin span {
@@ -380,94 +410,167 @@
       width: 22px;
       height: 22px;
       border-radius: 50%;
-      background: var(--forest-900);
-      color: var(--lime-accent);
+      background: var(--sidebar-bg);
+      color: #ffffff;
       font-size: 0.7rem;
-      font-weight: 800;
+      font-weight: 700;
       border: 2px solid #ffffff;
-      box-shadow: 0 2px 5px rgba(0,0,0,0.3);
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.35);
     }
 
-    .gis-sidepanel {
+    /* Right Inspector Panel */
+    .inspector-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1rem;
       display: flex;
       flex-direction: column;
       gap: 0.9rem;
     }
 
-    .metrics-grid {
+    .inspector-title {
+      font-size: 0.82rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-secondary);
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 0.5rem;
+    }
+
+    .kpi-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
+      gap: 0.55rem;
+    }
+
+    .kpi-item {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.65rem 0.75rem;
+    }
+
+    .kpi-item span {
+      display: block;
+      font-size: 0.68rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+    }
+
+    .kpi-item strong {
+      display: block;
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin-top: 0.1rem;
+    }
+
+    .kpi-item small {
+      display: block;
+      font-size: 0.72rem;
+      color: var(--text-secondary);
+    }
+
+    .validation-banner {
+      padding: 0.65rem 0.8rem;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      font-weight: 500;
+    }
+
+    .validation-banner.valid {
+      background: var(--success-bg);
+      color: var(--success);
+      border: 1px solid #bbf7d0;
+    }
+
+    .validation-banner.invalid {
+      background: var(--warn-bg);
+      color: var(--warn);
+      border: 1px solid #fde68a;
+    }
+
+    .field-form {
+      display: flex;
+      flex-direction: column;
       gap: 0.6rem;
     }
 
-    .metric-box {
-      background: var(--bg-page);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 0.7rem 0.85rem;
-    }
-
-    .metric-box span { display: block; font-size: 0.68rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; }
-    .metric-box strong { font-family: "Plus Jakarta Sans", sans-serif; font-size: 1.05rem; color: var(--forest-900); }
-    .metric-box small { display: block; font-size: 0.75rem; color: var(--text-muted); }
-
-    .validation-banner {
-      padding: 0.65rem 0.85rem;
-      border-radius: 10px;
-      font-size: 0.8rem;
+    .field-form label {
+      font-size: 0.76rem;
       font-weight: 600;
-    }
-    .validation-banner.valid { background: #ecfdf3; color: #15803d; border: 1px solid #bbf7d0; }
-    .validation-banner.invalid { background: #fffbeb; color: #92400e; border: 1px solid #fde68a; }
-
-    .save-form-box {
+      color: var(--text-secondary);
       display: flex;
       flex-direction: column;
-      gap: 0.65rem;
-      background: var(--surface-soft);
-      padding: 0.9rem;
-      border-radius: 14px;
-      border: 1px solid var(--border);
+      gap: 0.25rem;
     }
 
-    .save-form-box input {
-      padding: 0.58rem 0.75rem;
+    .field-form input {
+      padding: 0.55rem 0.75rem;
       border: 1px solid var(--border);
-      border-radius: 9px;
-      font-size: 0.85rem;
-      background: #ffffff;
+      border-radius: 6px;
+      font-size: 0.86rem;
+      font-family: inherit;
     }
 
-    .save-actions-row { display: grid; grid-template-columns: 1.3fr 0.7fr; gap: 0.5rem; }
+    .field-form input:focus {
+      outline: 2px solid var(--teal-700);
+      border-color: transparent;
+    }
 
-    .primary-save-btn {
-      background: var(--forest-900);
-      color: #ffffff;
+    .btn-row {
+      display: grid;
+      grid-template-columns: 1.35fr 0.65fr;
+      gap: 0.5rem;
+      margin-top: 0.25rem;
+    }
+
+    .btn-primary {
+      padding: 0.62rem 0.85rem;
+      border-radius: 6px;
       border: none;
-      border-radius: 10px;
-      padding: 0.65rem;
-      font-family: "Plus Jakarta Sans", sans-serif;
-      font-weight: 700;
+      background: var(--teal-700);
+      color: #ffffff;
+      font-weight: 600;
       font-size: 0.82rem;
       cursor: pointer;
     }
 
-    .secondary-sync-btn {
-      background: var(--surface);
-      color: var(--forest-900);
+    .btn-primary:hover { background: var(--teal-800); }
+
+    .btn-secondary {
+      padding: 0.62rem 0.75rem;
+      border-radius: 6px;
       border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 0.65rem;
-      font-family: "Plus Jakarta Sans", sans-serif;
-      font-weight: 700;
+      background: var(--surface);
+      color: var(--text-primary);
+      font-weight: 600;
       font-size: 0.8rem;
       cursor: pointer;
     }
 
-    .saved-fields-container {
-      margin-top: 1.35rem;
-      padding-top: 1.15rem;
-      border-top: 1px solid var(--border);
+    .btn-secondary:hover { background: var(--surface-alt); }
+
+    /* Saved Fields Panel */
+    .panel-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.25rem;
+    }
+
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      padding-bottom: 0.85rem;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 1rem;
     }
 
     .saved-field-row {
@@ -476,505 +579,484 @@
       align-items: center;
       flex-wrap: wrap;
       gap: 0.75rem;
-      padding: 0.75rem 0.95rem;
+      padding: 0.8rem 0.95rem;
       border: 1px solid var(--border);
-      border-radius: 12px;
-      margin-top: 0.6rem;
-      background: var(--bg-page);
+      border-radius: 8px;
+      margin-bottom: 0.6rem;
+      background: var(--surface-alt);
     }
 
-    .field-row-title { display: flex; align-items: center; gap: 0.45rem; font-size: 0.92rem; }
-    .field-row-meta { font-size: 0.8rem; color: var(--text-muted); margin-top: 0.15rem; }
+    .field-row-title {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.92rem;
+    }
+
+    .field-row-meta {
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      margin-top: 0.2rem;
+    }
 
     .ver-pill {
       font-size: 0.68rem;
-      font-weight: 800;
-      padding: 0.12rem 0.45rem;
-      border-radius: 999px;
-      background: var(--card-sage);
-      color: var(--forest-900);
+      font-weight: 700;
+      padding: 0.1rem 0.45rem;
+      border-radius: 4px;
+      background: var(--teal-50);
+      color: var(--teal-800);
+      border: 1px solid #99f6e4;
     }
 
-    .sync-mini { font-size: 0.68rem; font-weight: 700; padding: 0.12rem 0.5rem; border-radius: 999px; }
-    .sync-mini.synced { background: #dcfce7; color: #166534; }
-    .sync-mini.pending { background: #fef3c7; color: #92400e; }
-    .sync-mini.failed { background: #fee2e2; color: #991b1b; }
+    .sync-mini {
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 0.1rem 0.45rem;
+      border-radius: 4px;
+    }
 
-    .field-row-actions { display: flex; gap: 0.4rem; }
+    .sync-mini.synced { background: var(--success-bg); color: var(--success); }
+    .sync-mini.pending { background: var(--warn-bg); color: var(--warn); }
+    .sync-mini.failed { background: var(--danger-bg); color: var(--danger); }
+
+    .field-row-actions { display: flex; gap: 0.45rem; }
+
     .mini-btn {
-      padding: 0.35rem 0.7rem;
-      border-radius: 8px;
+      padding: 0.38rem 0.72rem;
+      border-radius: 6px;
       border: 1px solid var(--border);
       background: var(--surface);
-      font-size: 0.76rem;
-      font-weight: 700;
+      font-size: 0.78rem;
+      font-weight: 600;
       cursor: pointer;
     }
+
+    .mini-btn:hover { background: #e2e8f0; }
     .del-btn { color: var(--danger); }
-    .empty-note { font-size: 0.84rem; color: var(--text-muted); margin-top: 0.5rem; }
+    .empty-note { font-size: 0.86rem; color: var(--text-secondary); }
 
-    /* Activity Chips & Module Cards */
-    .activity-section { margin-bottom: 2rem; }
-    .section-header-row { display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem; margin-bottom: 0.95rem; }
-    .section-title { font-size: 1.28rem; font-weight: 800; color: var(--text-dark); }
-    .section-sub { font-size: 0.82rem; color: var(--text-muted); }
-    .helper-right { font-size: 0.8rem; color: var(--text-muted); }
-    .chip-row { display: flex; flex-wrap: wrap; gap: 0.6rem; }
-
-    .filter-chip {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.45rem;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 999px;
-      padding: 0.52rem 1rem;
-      font-family: "Plus Jakarta Sans", sans-serif;
-      font-weight: 700;
-      font-size: 0.82rem;
-      color: var(--text-dark);
-      cursor: pointer;
-    }
-    .filter-chip.active { background: var(--forest-900); color: #ffffff; border-color: var(--forest-900); }
-    .reset-link { background: none; border: none; color: var(--forest-700); font-weight: 700; font-size: 0.82rem; cursor: pointer; }
-
-    .cards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(245px, 1fr)); gap: 1.15rem; }
-
-    .hm-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 20px;
-      padding: 0.6rem;
-      display: flex;
-      flex-direction: column;
-      box-shadow: 0 3px 12px rgba(20, 51, 31, 0.04);
-    }
-
-    .hm-card-media {
-      background: linear-gradient(145deg, #e5f2d4 0%, #d8ecc0 100%);
-      border-radius: 14px;
-      height: 135px;
-      position: relative;
+    /* Regulatory & Advisory Info Grid */
+    .info-grid {
       display: grid;
-      place-items: center;
-    }
-    .hm-card-media.warm-tint { background: linear-gradient(145deg, #edf4db 0%, #e1eccb 100%); }
-
-    .live-badge {
-      position: absolute;
-      top: 10px;
-      left: 10px;
-      background: rgba(255, 255, 255, 0.94);
-      padding: 0.2rem 0.62rem;
-      border-radius: 999px;
-      font-size: 0.72rem;
-      font-weight: 700;
-      color: var(--forest-900);
-      display: inline-flex;
-      align-items: center;
-      gap: 0.35rem;
-    }
-    .live-dot { width: 7px; height: 7px; border-radius: 50%; background: #22c55e; }
-
-    .hm-card-body { padding: 0.9rem 0.5rem 0.4rem; display: flex; flex-direction: column; flex: 1; }
-    .hm-card-meta { font-size: 0.66rem; font-weight: 700; letter-spacing: 0.06em; color: var(--text-muted); margin-bottom: 0.2rem; }
-    .hm-card-body h3 { font-size: 1.02rem; font-weight: 800; margin-bottom: 0.3rem; }
-    .hm-card-body p { font-size: 0.82rem; color: var(--text-muted); margin-bottom: 0.95rem; }
-
-    .hm-card-footer {
-      margin-top: auto;
-      padding-top: 0.65rem;
-      border-top: 1px solid var(--border);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-    .status-tag { font-size: 0.74rem; font-weight: 600; color: var(--forest-700); }
-    .card-action-btn {
-      background: var(--forest-900);
-      color: #ffffff;
-      border: none;
-      border-radius: 999px;
-      padding: 0.36rem 0.82rem;
-      font-family: "Plus Jakarta Sans", sans-serif;
-      font-size: 0.76rem;
-      font-weight: 700;
-      cursor: pointer;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 1rem;
+      margin-top: 1rem;
     }
 
-    /* Auth Modal & Toast */
+    .info-box {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1rem;
+      background: var(--surface-alt);
+    }
+
+    .info-box h3 {
+      font-size: 0.95rem;
+      margin-bottom: 0.35rem;
+    }
+
+    .info-box p {
+      font-size: 0.83rem;
+      color: var(--text-secondary);
+    }
+
+    /* Authentication Modal */
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(17, 34, 23, 0.55);
-      backdrop-filter: blur(4px);
+      background: rgba(15, 23, 42, 0.6);
       display: grid;
       place-items: center;
       padding: 1rem;
       z-index: 60;
     }
+
     .modal-card {
       background: var(--surface);
-      border-radius: 22px;
+      border-radius: 12px;
       width: 100%;
-      max-width: 440px;
-      padding: 1.75rem;
-      box-shadow: 0 24px 48px rgba(0, 0, 0, 0.22);
+      max-width: 420px;
+      padding: 1.5rem;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25);
+      border: 1px solid var(--border);
     }
-    .modal-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.15rem; }
-    .brand-mini { display: flex; align-items: center; gap: 0.5rem; font-family: "Plus Jakarta Sans", sans-serif; font-size: 0.95rem; }
-    .close-modal-btn { width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--border); background: var(--bg-page); cursor: pointer; font-weight: 700; }
-    .modal-tabs { display: grid; grid-template-columns: 1fr 1fr; background: var(--bg-page); padding: 0.26rem; border-radius: 999px; margin-bottom: 1.25rem; }
-    .modal-tab { border: none; background: transparent; padding: 0.5rem; border-radius: 999px; font-weight: 700; font-size: 0.85rem; color: var(--text-muted); cursor: pointer; }
-    .modal-tab.active { background: var(--surface); color: var(--forest-900); box-shadow: 0 2px 5px rgba(0, 0, 0, 0.08); }
-    .modal-form { display: flex; flex-direction: column; gap: 0.9rem; }
-    .modal-sub { font-size: 0.85rem; color: var(--text-muted); margin-top: -0.45rem; }
-    .field { display: flex; flex-direction: column; gap: 0.35rem; font-size: 0.83rem; font-weight: 600; }
-    .field input { padding: 0.7rem 0.9rem; border: 1.5px solid var(--border); border-radius: 12px; font-size: 0.92rem; }
-    .role-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
-    .role-card-btn { text-align: left; padding: 0.7rem; border-radius: 12px; border: 1.5px solid var(--border); background: var(--bg-page); cursor: pointer; display: flex; flex-direction: column; gap: 0.2rem; }
-    .role-card-btn.active { border-color: var(--forest-800); background: var(--card-sage); }
-    .role-card-btn strong { font-size: 0.88rem; color: var(--forest-900); }
-    .role-card-btn span { font-size: 0.74rem; color: var(--text-muted); }
-    .submit-pill-btn { background: var(--forest-900); color: #ffffff; border: none; border-radius: 999px; padding: 0.82rem; font-weight: 700; font-size: 0.92rem; cursor: pointer; }
-    .alert { padding: 0.75rem; border-radius: 12px; font-size: 0.84rem; background: var(--danger-bg); color: var(--danger); margin-bottom: 0.85rem; }
-    .toast { position: fixed; bottom: 1.5rem; right: 1.5rem; background: var(--forest-900); color: #ffffff; padding: 0.75rem 1.2rem; border-radius: 999px; font-size: 0.85rem; font-weight: 600; z-index: 80; }
+
+    .modal-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1rem;
+    }
+
+    .close-modal-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      cursor: pointer;
+      font-weight: 700;
+    }
+
+    .modal-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: var(--bg-app);
+      padding: 0.25rem;
+      border-radius: 8px;
+      margin-bottom: 1.15rem;
+    }
+
+    .modal-tab {
+      border: none;
+      background: transparent;
+      padding: 0.48rem;
+      border-radius: 6px;
+      font-weight: 600;
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+      cursor: pointer;
+    }
+
+    .modal-tab.active {
+      background: var(--surface);
+      color: var(--text-primary);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    }
+
+    .modal-form {
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+    }
+
+    .modal-form h2 { font-size: 1.2rem; }
+    .modal-sub { font-size: 0.83rem; color: var(--text-secondary); margin-top: -0.45rem; }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
+
+    .field input {
+      padding: 0.62rem 0.8rem;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.9rem;
+    }
+
+    .role-cards {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.55rem;
+    }
+
+    .role-card-btn {
+      text-align: left;
+      padding: 0.65rem;
+      border-radius: 8px;
+      border: 1.5px solid var(--border);
+      background: var(--surface-alt);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 0.15rem;
+    }
+
+    .role-card-btn.active {
+      border-color: var(--teal-700);
+      background: var(--teal-50);
+    }
+
+    .role-card-btn strong { font-size: 0.85rem; color: var(--text-primary); }
+    .role-card-btn span { font-size: 0.72rem; color: var(--text-secondary); line-height: 1.3; }
+
+    .submit-btn {
+      background: var(--teal-700);
+      color: #ffffff;
+      border: none;
+      border-radius: 6px;
+      padding: 0.72rem;
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+
+    .submit-btn:hover { background: var(--teal-800); }
+
+    .alert {
+      padding: 0.7rem 0.85rem;
+      border-radius: 6px;
+      font-size: 0.82rem;
+      background: var(--danger-bg);
+      color: var(--danger);
+      border: 1px solid #fecaca;
+      margin-bottom: 0.8rem;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 1.25rem;
+      right: 1.25rem;
+      background: var(--sidebar-bg);
+      color: #ffffff;
+      padding: 0.68rem 1.1rem;
+      border-radius: 8px;
+      font-size: 0.84rem;
+      font-weight: 500;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+      z-index: 80;
+    }
+
     .hidden { display: none !important; }
   </style>
 </head>
 <body>
-  <header class="navbar">
-    <div class="navbar-inner">
-      <a href="./index.html" class="brand">
-        <div class="brand-badge" aria-hidden="true">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M7 20h10"/><path d="M10 20c5.5-2.5.8-6.4 3-10"/>
-            <path d="M9.5 9.4c1.1.8 1.8 2.2 2.3 3.7-2 .4-3.5.4-4.8-.3-1.2-.6-2.3-1.9-3-4.2 2.8-.5 4.4 0 5.5.8z"/>
-            <path d="M14.1 6a7 7 0 0 0-1.1 4c1.9-.1 3.3-.6 4.3-1.4 1-1 1.6-2.3 1.7-4.6-2.7.1-4 1-4.9 2z"/>
-          </svg>
-        </div>
-        <span class="brand-name">APPLIQ</span>
-      </a>
-
-      <div class="nav-actions">
-        <button id="btn-lang-toggle" class="pill-control lang-pill" type="button">తెలుగు</button>
-        <button id="btn-open-auth" class="pill-control signin-pill" type="button">Sign in</button>
-
-        <div id="user-controls" class="logged-in-group hidden">
-          <span id="nav-role-tag" class="role-tag">FARMER</span>
-          <button id="btn-logout" class="pill-control signout-pill" type="button">Sign out</button>
-        </div>
-
-        <div id="user-avatar-circle" class="avatar-circle">AP</div>
-      </div>
-    </div>
-  </header>
-
-  <main class="main-container">
-    <section class="context-bar">
+  <div class="app-shell">
+    <!-- Left Navigation Sidebar -->
+    <aside class="sidebar">
       <div>
-        <span class="eyebrow" data-i18n="topEyebrow">FIELD MAPPING &amp; SAFE SPRAY PLATFORM</span>
-        <p class="context-sub" data-i18n="topSub">One platform. Farmers, verified labels and transparent spray calculations.</p>
-      </div>
-
-      <div class="segmented-switch" role="group" aria-label="Role view selector">
-        <button type="button" class="switch-btn active" data-view-role="farmer">Farmer</button>
-        <button type="button" class="switch-btn" data-view-role="user">User</button>
-      </div>
-    </section>
-
-    <section class="hero-card">
-      <div>
-        <span class="hero-eyebrow" data-i18n="heroEyebrow">PRECISION FIELD &amp; LABEL PLATFORM</span>
-        <h1 id="hero-title" class="hero-title" data-i18n="heroTitle">
-          Map your farm accurately, verify every spray.
-        </h1>
-        <p class="hero-subtitle" data-i18n="heroSubtitle">
-          Record GPS field boundaries, check approved crop–pest labels and calculate safe tank mixes for your fields.
-        </p>
-
-        <div class="action-bar">
-          <div class="action-field">
-            <span class="action-label">PRIORITY 01</span>
-            <span class="action-static">Field Mapping &amp; GIS</span>
-          </div>
-
-          <div class="action-divider"></div>
-
-          <div class="action-field">
-            <span class="action-label">STORAGE MODE</span>
-            <span class="action-static">Offline-First + Cloud Sync</span>
-          </div>
-
-          <div class="action-divider"></div>
-
-          <div class="action-field">
-            <span class="action-label">ACCOUNT STATUS</span>
-            <span id="hero-session-status" class="action-static">Offline Local Mode (Sign in to sync)</span>
-          </div>
-
-          <button id="btn-hero-cta" type="button" class="lime-cta-btn">
-            <span id="hero-cta-text">Open Field Map</span>
-            <span aria-hidden="true">→</span>
-          </button>
-        </div>
-      </div>
-
-      <div class="hero-visual" aria-hidden="true">
-        <div class="ring ring-outer">
-          <div class="ring ring-inner">
-            <div class="hero-emblem">
-              <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#c7ea63" stroke-width="1.8">
-                <polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/>
-                <line x1="9" y1="3" x2="9" y2="18"/>
-                <line x1="15" y1="6" x2="15" y2="21"/>
-              </svg>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- MILESTONE 1: INTERACTIVE FIELD MAPPING & GIS STUDIO -->
-    <section id="field-mapping-studio" class="gis-studio">
-      <div class="gis-header">
-        <div>
-          <span class="eyebrow">MILESTONE 1 · PRIORITY 01 MODULE</span>
-          <h2 class="section-title">Field Mapping &amp; Boundary Studio</h2>
-          <p id="gnss-detail-text" class="section-sub">Tap the map to place vertices, drag corners to refine, or record live GNSS perimeter.</p>
-        </div>
-
-        <div class="gis-status-bar">
-          <span id="gnss-quality-badge" class="gnss-pill">No Fix</span>
-          <span id="movement-status-badge" class="movement-pill">Movement: Idle</span>
-          <span id="offline-sync-pill" class="sync-status synced">All Fields Synced</span>
-        </div>
-      </div>
-
-      <!-- Map & Recording Toolbar -->
-      <div class="gis-toolbar">
-        <div class="toolbar-group">
-          <button id="btn-basemap-street" type="button" class="tool-btn active">Street Map</button>
-          <button id="btn-basemap-sat" type="button" class="tool-btn">Satellite</button>
-          <button id="btn-locate-me" type="button" class="tool-btn">📍 My Location</button>
-        </div>
-
-        <div class="toolbar-group">
-          <select id="capture-mode-select" class="tool-select" aria-label="Capture mode">
-            <option value="tap">Mode: Tap Map Vertices</option>
-            <option value="gps">Mode: Walk Perimeter (Phone GNSS)</option>
-            <option value="sim">Mode: Simulate GPS Walk (Test)</option>
-          </select>
-          <button id="btn-undo-vertex" type="button" class="tool-btn">↶ Undo</button>
-          <button id="btn-redo-vertex" type="button" class="tool-btn">↷ Redo</button>
-          <button id="btn-clear-boundary" type="button" class="tool-btn">Clear</button>
-        </div>
-      </div>
-
-      <!-- Map Canvas + Geodesic Metrics & Save Form -->
-      <div class="gis-workspace-grid">
-        <div id="appliq-map"></div>
-
-        <div class="gis-sidepanel">
-          <div class="metrics-grid">
-            <div class="metric-box">
-              <span>Geodesic Area</span>
-              <strong id="metric-area-ha">0.0000 ha</strong>
-              <small id="metric-area-acres">0.000 acres</small>
-            </div>
-            <div class="metric-box">
-              <span>Perimeter</span>
-              <strong id="metric-perimeter-m">0.0 m</strong>
-              <small>WGS84 Ellipsoid</small>
-            </div>
-            <div class="metric-box">
-              <span>Polygon Vertices</span>
-              <strong id="metric-vertex-count">0</strong>
-              <small>Drag markers to edit</small>
-            </div>
-            <div class="metric-box">
-              <span>GNSS Quality Gate</span>
-              <strong id="metric-sample-stats">0 accepted / 0 rejected</strong>
-              <small>Rejects &gt;15m fixes</small>
-            </div>
-          </div>
-
-          <div id="geometry-validation-box" class="validation-banner invalid">
-            Add at least 3 distinct vertices to form a closed field boundary.
-          </div>
-
-          <div class="save-form-box">
-            <input type="text" id="input-farm-name" placeholder="Farm Name (e.g., Krishna North Farm)" />
-            <input type="text" id="input-field-name" placeholder="Field Name * (e.g., Plot A - Paddy)" required />
-            <input type="text" id="input-crop-name" placeholder="Current Crop (optional, e.g., Paddy / Chilli)" />
-
-            <div class="save-actions-row">
-              <button id="btn-save-field" type="button" class="primary-save-btn">Save Field Boundary</button>
-              <button id="btn-sync-now" type="button" class="secondary-sync-btn">Sync Cloud</button>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Saved Offline-First Fields Directory -->
-      <div class="saved-fields-container">
-        <span class="eyebrow">SAVED FIELDS (LOCAL CACHE + CLOUD SYNC)</span>
-        <div id="saved-fields-list"></div>
-      </div>
-    </section>
-
-    <!-- Browse by Activity -->
-    <section class="activity-section">
-      <div class="section-header-row">
-        <div>
-          <span class="eyebrow">ROADMAP &amp; MODULES</span>
-          <h2 class="section-title" data-i18n="activityTitle">What are you planning to do?</h2>
-        </div>
-        <span class="helper-right">Choose an operation</span>
-      </div>
-
-      <div class="chip-row" id="activity-chips">
-        <button type="button" class="filter-chip active" data-filter="all">✦ All</button>
-        <button type="button" class="filter-chip" data-filter="mapping">🗺️ Field Mapping</button>
-        <button type="button" class="filter-chip" data-filter="farms">🌾 My Farms</button>
-        <button type="button" class="filter-chip" data-filter="scanner">🛡️ Label &amp; QR Check</button>
-        <button type="button" class="filter-chip" data-filter="calculator">🧪 Mixing Calc</button>
-        <button type="button" class="filter-chip" data-filter="advisory">📘 Crop Advisory</button>
-      </div>
-    </section>
-
-    <!-- Available Modules Grid -->
-    <section>
-      <div class="section-header-row">
-        <div>
-          <span class="eyebrow">PLATFORM MODULES · ROLE-AWARE WORKSPACE</span>
-          <h2 class="section-title">Available tools</h2>
-          <p id="modules-count-label" class="section-sub">4 modules available for Farmer view</p>
-        </div>
-        <button id="btn-reset-filters" type="button" class="reset-link">Reset ↗</button>
-      </div>
-
-      <div id="modules-grid" class="cards-grid">
-        <article class="hm-card" data-category="mapping" data-roles="farmer">
-          <div class="hm-card-media">
-            <span class="live-badge"><span class="live-dot"></span> Active</span>
-            <svg width="50" height="50" viewBox="0 0 24 24" fill="none" stroke="#1b5e35" stroke-width="1.6">
+        <div class="brand-block">
+          <div class="brand-mark" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
               <polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/>
-              <line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/>
+              <line x1="9" y1="3" x2="9" y2="18"/>
+              <line x1="15" y1="6" x2="15" y2="21"/>
             </svg>
           </div>
-          <div class="hm-card-body">
-            <div class="hm-card-meta">FARMER · MILESTONE 1</div>
-            <h3>Field Mapping &amp; GIS</h3>
-            <p>Interactive street/satellite map, GNSS quality gate, polygon validation, and geodesic area.</p>
-            <div class="hm-card-footer">
-              <span class="status-tag">Live Above</span>
-              <button type="button" class="card-action-btn" data-module="Field Mapping">Jump ↑</button>
-            </div>
+          <div>
+            <span class="brand-title">APPLIQ</span>
+            <span class="brand-sub">Field GIS &amp; Label Safety</span>
           </div>
-        </article>
+        </div>
 
-        <article class="hm-card" data-category="farms" data-roles="farmer">
-          <div class="hm-card-media warm-tint">
-            <span class="live-badge"><span class="live-dot"></span> Next</span>
-            <svg width="50" height="50" viewBox="0 0 24 24" fill="none" stroke="#2d6a3e" stroke-width="1.6">
-              <path d="M12 22V8"/><path d="M5 12H2a10 10 0 0 0 20 0h-3"/>
-              <path d="M12 8a4 4 0 0 0-4-4H4a4 4 0 0 0 4 4h4Z"/><path d="M12 8a4 4 0 0 1 4-4h4a4 4 0 0 1-4 4h-4Z"/>
-            </svg>
-          </div>
-          <div class="hm-card-body">
-            <div class="hm-card-meta">FARMER · MILESTONE 2</div>
-            <h3>Crop Cycles &amp; Pest Logs</h3>
-            <p>Attach sowing dates, growth stages, and field pest observations to mapped fields.</p>
-            <div class="hm-card-footer">
-              <span class="status-tag">Milestone 2</span>
-              <button type="button" class="card-action-btn" data-module="My Farms">Details →</button>
-            </div>
-          </div>
-        </article>
+        <div class="nav-section-label">Workspace</div>
+        <nav class="nav-list" aria-label="Primary Navigation">
+          <button type="button" class="nav-item active" data-nav="map">
+            <span class="nav-item-left">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/>
+                <line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/>
+              </svg>
+              <span data-i18n="navMap">Field Map</span>
+            </span>
+            <span class="nav-pill">M1</span>
+          </button>
 
-        <article class="hm-card" data-category="scanner" data-roles="farmer,user">
-          <div class="hm-card-media">
-            <span class="live-badge"><span class="live-dot"></span> Next</span>
-            <svg width="50" height="50" viewBox="0 0 24 24" fill="none" stroke="#1b5e35" stroke-width="1.6">
-              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/>
-            </svg>
-          </div>
-          <div class="hm-card-body">
-            <div class="hm-card-meta">FARMER &amp; USER · MILESTONE 4</div>
-            <h3>Chemical QR &amp; Label Check</h3>
-            <p>Verify pesticide products, batch details, and approved crop–target combinations.</p>
-            <div class="hm-card-footer">
-              <span class="status-tag">Milestone 4</span>
-              <button type="button" class="card-action-btn" data-module="Label Check">Details →</button>
-            </div>
-          </div>
-        </article>
+          <button type="button" class="nav-item" data-nav="fields">
+            <span class="nav-item-left">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M3 3h7v7H3z"/><path d="M14 3h7v7h-7z"/><path d="M14 14h7v7h-7z"/><path d="M3 14h7v7H3z"/>
+              </svg>
+              <span data-i18n="navFields">Saved Fields</span>
+            </span>
+          </button>
 
-        <article class="hm-card" data-category="calculator" data-roles="farmer">
-          <div class="hm-card-media warm-tint">
-            <span class="live-badge"><span class="live-dot"></span> Next</span>
-            <svg width="50" height="50" viewBox="0 0 24 24" fill="none" stroke="#2d6a3e" stroke-width="1.6">
-              <path d="M10 2v7.31"/><path d="M14 9.3V1.99"/><path d="M8.5 2h7"/><path d="M14 9.3a6.5 6.5 0 1 1-4 0"/>
-            </svg>
-          </div>
-          <div class="hm-card-body">
-            <div class="hm-card-meta">FARMER · MILESTONE 5</div>
-            <h3>Safe Mixing Calculator</h3>
-            <p>Calculate exact label dosages, water volumes, tank fills, and PHI/REI intervals.</p>
-            <div class="hm-card-footer">
-              <span class="status-tag">Milestone 5</span>
-              <button type="button" class="card-action-btn" data-module="Mixing Calculator">Details →</button>
-            </div>
-          </div>
-        </article>
-
-        <article class="hm-card" data-category="advisory" data-roles="user">
-          <div class="hm-card-media">
-            <span class="live-badge"><span class="live-dot"></span> Ready</span>
-            <svg width="50" height="50" viewBox="0 0 24 24" fill="none" stroke="#1b5e35" stroke-width="1.6">
-              <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>
-            </svg>
-          </div>
-          <div class="hm-card-body">
-            <div class="hm-card-meta">USER PORTAL · ADVISORY</div>
-            <h3>Crop &amp; IPM Advisory Library</h3>
-            <p>Browse official regulatory approvals, active ingredients, and non-chemical IPM guidance.</p>
-            <div class="hm-card-footer">
-              <span class="status-tag">Milestone 4–5</span>
-              <button type="button" class="card-action-btn" data-module="Crop Advisory">Details →</button>
-            </div>
-          </div>
-        </article>
+          <button type="button" class="nav-item" data-nav="catalogue">
+            <span class="nav-item-left">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/>
+              </svg>
+              <span data-i18n="navLabels">Labels &amp; Advisory</span>
+            </span>
+            <span class="nav-pill">M4</span>
+          </button>
+        </nav>
       </div>
-    </section>
-  </main>
+
+      <!-- Sidebar Account & Session Controls -->
+      <div class="sidebar-footer">
+        <button id="btn-open-auth" type="button" class="sidebar-auth-btn">
+          Sign In / Register
+        </button>
+
+        <div id="user-controls" class="account-box hidden">
+          <div class="account-meta">
+            <div id="user-avatar-circle" class="avatar-badge">AP</div>
+            <div>
+              <div id="nav-user-name" class="account-name">Farmer</div>
+              <div id="nav-role-tag" class="account-role">FARMER</div>
+            </div>
+          </div>
+          <button id="btn-logout" type="button" class="sidebar-signout-btn">Exit</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Application Viewport -->
+    <div class="main-area">
+      <!-- Top Telemetry Bar -->
+      <header class="telemetry-bar">
+        <div class="page-heading">
+          <h1 id="view-title" data-i18n="headerTitle">Field Mapping &amp; Boundary Studio</h1>
+          <p id="gnss-detail-text">Map-first offline-ready GIS. Tap map to place corners or record GNSS perimeter.</p>
+        </div>
+
+        <div class="telemetry-pills">
+          <span id="gnss-quality-badge" class="status-chip">No Fix</span>
+          <span id="movement-status-badge" class="status-chip">Movement: Idle</span>
+          <span id="offline-sync-pill" class="status-chip synced">All Fields Synced</span>
+          <button id="btn-lang-toggle" class="lang-btn" type="button">తెలుగు</button>
+        </div>
+      </header>
+
+      <main class="workspace-body">
+        <!-- VIEW 1: INTERACTIVE FIELD MAP STUDIO -->
+        <section id="view-map">
+          <div class="map-toolbar">
+            <div class="tool-cluster">
+              <button id="btn-basemap-street" type="button" class="ctrl-btn active">Street Map</button>
+              <button id="btn-basemap-sat" type="button" class="ctrl-btn">Satellite</button>
+              <button id="btn-locate-me" type="button" class="ctrl-btn">Locate Me</button>
+            </div>
+
+            <div class="tool-cluster">
+              <select id="capture-mode-select" class="ctrl-select" aria-label="Boundary capture mode">
+                <option value="tap">Capture: Tap Map Vertices</option>
+                <option value="gps">Capture: Walk Perimeter (Phone GNSS)</option>
+                <option value="sim">Capture: Simulate GPS Walk (Test)</option>
+              </select>
+              <button id="btn-undo-vertex" type="button" class="ctrl-btn">Undo</button>
+              <button id="btn-redo-vertex" type="button" class="ctrl-btn">Redo</button>
+              <button id="btn-clear-boundary" type="button" class="ctrl-btn">Clear</button>
+            </div>
+          </div>
+
+          <div class="map-grid">
+            <div class="map-frame">
+              <div id="appliq-map"></div>
+              <div class="map-caption-bar">
+                <span>Coordinate Reference: WGS84 (EPSG:4326)</span>
+                <span>Quality Gate: Accepts &le;15 m fixes · Flags &gt;15 m outliers</span>
+              </div>
+            </div>
+
+            <aside class="inspector-card">
+              <div class="inspector-title">Boundary &amp; Geodesic Metrics</div>
+
+              <div class="kpi-grid">
+                <div class="kpi-item">
+                  <span>Geodesic Area</span>
+                  <strong id="metric-area-ha" class="mono">0.0000 ha</strong>
+                  <small id="metric-area-acres" class="mono">0.000 acres</small>
+                </div>
+                <div class="kpi-item">
+                  <span>Perimeter</span>
+                  <strong id="metric-perimeter-m" class="mono">0.0 m</strong>
+                  <small>Closed boundary</small>
+                </div>
+                <div class="kpi-item">
+                  <span>Vertices</span>
+                  <strong id="metric-vertex-count" class="mono">0</strong>
+                  <small>Drag pins to edit</small>
+                </div>
+                <div class="kpi-item">
+                  <span>GNSS Samples</span>
+                  <strong id="metric-sample-stats">0 / 0</strong>
+                  <small>Accepted / Rejected</small>
+                </div>
+              </div>
+
+              <div id="geometry-validation-box" class="validation-banner invalid">
+                Add at least 3 distinct vertices to form a closed field boundary.
+              </div>
+
+              <div class="field-form">
+                <label>
+                  Farm Name
+                  <input type="text" id="input-farm-name" placeholder="e.g., Krishna North Farm" />
+                </label>
+
+                <label>
+                  Field Name *
+                  <input type="text" id="input-field-name" placeholder="e.g., Plot A - Paddy" required />
+                </label>
+
+                <label>
+                  Crop (Optional)
+                  <input type="text" id="input-crop-name" placeholder="e.g., Paddy / Chilli" />
+                </label>
+
+                <div class="btn-row">
+                  <button id="btn-save-field" type="button" class="btn-primary">Save Field Boundary</button>
+                  <button id="btn-sync-now" type="button" class="btn-secondary">Sync Cloud</button>
+                </div>
+              </div>
+            </aside>
+          </div>
+        </section>
+
+        <!-- VIEW 2: SAVED FIELDS DIRECTORY -->
+        <section id="view-fields" class="hidden">
+          <div class="panel-card">
+            <div class="panel-header">
+              <div>
+                <h2>Saved Farms &amp; Field Boundaries</h2>
+                <p style="font-size: 0.83rem; color: var(--text-secondary);">
+                  Stored locally first for offline field access and synchronized to Cloud Firestore when signed in.
+                </p>
+              </div>
+              <button type="button" class="btn-primary" id="btn-new-field-shortcut">+ Map New Field</button>
+            </div>
+
+            <div id="saved-fields-list"></div>
+          </div>
+        </section>
+
+        <!-- VIEW 3: PESTICIDE LABELS & ADVISORY (FOR GENERAL USERS & FARMERS) -->
+        <section id="view-catalogue" class="hidden">
+          <div class="panel-card">
+            <div class="panel-header">
+              <div>
+                <h2>Verified Pesticide Labels &amp; Crop–Pest Validation</h2>
+                <p style="font-size: 0.83rem; color: var(--text-secondary);">
+                  Authoritative CIB&amp;RC / PPQS label verification and unit-safe mixing rules (Milestones 4 &amp; 5).
+                </p>
+              </div>
+            </div>
+
+            <div class="info-grid">
+              <div class="info-box">
+                <h3>1. Product &amp; Batch Verification</h3>
+                <p>Resolves QR/barcode identifiers against admin-reviewed pesticide records, separating decoded payloads from verified manufacturer batches.</p>
+              </div>
+              <div class="info-box">
+                <h3>2. Deterministic Crop–Pest Match</h3>
+                <p>Validates exact formulation, crop, target pest, PHI, and REI restrictions before allowing any dosage calculation.</p>
+              </div>
+              <div class="info-box">
+                <h3>3. Label-Safe Mixing Calculator</h3>
+                <p>Computes product quantity and tank fills strictly from reviewed label rates without inventing unverified recommendations.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
 
   <!-- Authentication Modal -->
   <div id="auth-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
     <div class="modal-card">
       <div class="modal-top">
-        <div class="brand-mini">
-          <span class="brand-badge small">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-              <path d="M7 20h10"/><path d="M10 20c5.5-2.5.8-6.4 3-10"/><path d="M9.5 9.4c1.1.8 1.8 2.2 2.3 3.7-2 .4-3.5.4-4.8-.3-1.2-.6-2.3-1.9-3-4.2 2.8-.5 4.4 0 5.5.8z"/>
-            </svg>
-          </span>
-          <strong>APPLIQ Account</strong>
-        </div>
+        <strong>APPLIQ Account Authentication</strong>
         <button id="btn-close-auth" type="button" class="close-modal-btn" aria-label="Close">✕</button>
       </div>
 
       <div class="modal-tabs">
-        <button id="tab-login" class="modal-tab active" type="button">Sign in</button>
-        <button id="tab-register" class="modal-tab" type="button">Create account</button>
+        <button id="tab-login" class="modal-tab active" type="button">Sign In</button>
+        <button id="tab-register" class="modal-tab" type="button">Create Account</button>
       </div>
 
       <div id="auth-alert" class="alert hidden"></div>
 
       <form id="login-form" class="modal-form">
         <h2 id="modal-title">Sign in to APPLIQ</h2>
-        <p class="modal-sub">Access your Farmer or General User workspace and sync fields.</p>
+        <p class="modal-sub">Sync your saved field boundaries or access verified product advisories.</p>
 
         <label class="field">
           <span>Email address</span>
@@ -986,31 +1068,31 @@
           <input type="password" id="login-password" required placeholder="Enter your password" />
         </label>
 
-        <button type="submit" class="submit-pill-btn">Sign in →</button>
+        <button type="submit" class="submit-btn">Sign In</button>
       </form>
 
       <form id="register-form" class="modal-form hidden">
-        <h2>Create APPLIQ account</h2>
-        <p class="modal-sub">Choose your role to configure your dashboard.</p>
+        <h2>Register APPLIQ Account</h2>
+        <p class="modal-sub">Select your role to configure your workspace permissions.</p>
 
         <div class="field">
-          <span>Account type</span>
+          <span>Account Role</span>
           <input type="hidden" id="reg-role" value="farmer" />
           <div class="role-cards">
             <button type="button" class="role-card-btn active" data-role="farmer">
               <strong>Farmer</strong>
-              <span>Map fields, manage farms &amp; calculate spray mixes</span>
+              <span>Manage farms, map field boundaries &amp; sync records</span>
             </button>
             <button type="button" class="role-card-btn" data-role="user">
               <strong>General User</strong>
-              <span>Search verified labels &amp; crop advisories</span>
+              <span>Browse verified pesticide labels &amp; IPM advisories</span>
             </button>
           </div>
         </div>
 
         <label class="field">
           <span>Full name</span>
-          <input type="text" id="reg-name" required placeholder="e.g., Ramesh Kumar" />
+          <input type="text" id="reg-name" required placeholder="Enter full name" />
         </label>
 
         <label class="field">
@@ -1023,7 +1105,7 @@
           <input type="password" id="reg-password" minlength="6" required placeholder="Create a password" />
         </label>
 
-        <button type="submit" class="submit-pill-btn">Create account →</button>
+        <button type="submit" class="submit-btn">Create Account</button>
       </form>
     </div>
   </div>
@@ -1031,7 +1113,7 @@
   <div id="toast" class="toast hidden"></div>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
-  <script type="module" src="./app.js?v=5"></script>
-  <script type="module" src="./field-map.js?v=1"></script>
+  <script type="module" src="./app.js?v=6"></script>
+  <script type="module" src="./field-map.js?v=2"></script>
 </body>
 </html>
