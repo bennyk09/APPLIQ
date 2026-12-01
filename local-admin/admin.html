@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AAPLIO — Regulatory Content &amp; Label Review Portal</title>
+  <link rel="stylesheet" href="../styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-badge">AAPLIO ADMIN</span>
+      <div>
+        <h1 class="brand-title">Pesticide &amp; Approved-Use Review Portal</h1>
+        <p class="brand-sub">Versioned regulatory curation • Audit trail</p>
+      </div>
+    </div>
+    <div class="status-cluster">
+      <span id="adminSyncStatus" class="pill pill-neutral">Initializing…</span>
+      <a href="../index.html" class="btn btn-ghost btn-sm">← Back to Farmer App</a>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <div class="grid-2">
+      <!-- ADD / REVIEW PRODUCT -->
+      <section class="card">
+        <h2>1. Publish Reviewed Pesticide Product</h2>
+        <p class="muted small">
+          Every product must cite an official CIB&amp;RC / PPQS label or government notification.
+        </p>
+        <form id="productForm" class="form-grid">
+          <input id="prodName" class="input" type="text" placeholder="Product Name &amp; Strength (e.g., Fame 480 SC)" required />
+          <div class="row-2">
+            <input id="prodFormulation" class="input" type="text" placeholder="Formulation Code (e.g., SC, WG, EC)" required />
+            <input id="prodRegNo" class="input" type="text" placeholder="Registration No. (e.g., CIR-88210)" required />
+          </div>
+          <div class="row-2">
+            <input id="prodIngredient" class="input" type="text" placeholder="Active Ingredient &amp; %" required />
+            <input id="prodGtin" class="input" type="text" placeholder="Barcode / GTIN" />
+          </div>
+          <div class="row-2">
+            <input id="prodManufacturer" class="input" type="text" placeholder="Manufacturer" required />
+            <select id="prodStatus" class="input">
+              <option value="active">Active (Approved)</option>
+              <option value="restricted_or_suspended">Restricted / Suspended</option>
+            </select>
+          </div>
+          <div class="row-2">
+            <input id="prodSourceDoc" class="input" type="text" placeholder="Official Source Doc &amp; Revision" required />
+            <input id="prodReviewer" class="input" type="text" placeholder="Reviewer Name &amp; Role" required />
+          </div>
+          <button class="btn btn-primary" type="submit">Approve &amp; Publish Product</button>
+        </form>
+      </section>
+
+      <!-- ADD / REVIEW APPROVED USE -->
+      <section class="card">
+        <h2>2. Publish Approved Crop–Pest Use</h2>
+        <p class="muted small">
+          Only exact reviewed records unlock the farmer mixing calculator.
+        </p>
+        <form id="approvedUseForm" class="form-grid">
+          <select id="useProductSelect" class="input" required></select>
+          <div class="row-3">
+            <input id="useCrop" class="input" type="text" placeholder="Crop (e.g., Chilli)" required />
+            <input id="useTarget" class="input" type="text" placeholder="Target Pest (e.g., Thrips)" required />
+            <select id="useMethod" class="input">
+              <option value="Foliar Spray">Foliar Spray</option>
+              <option value="Soil Drench">Soil Drench</option>
+            </select>
+          </div>
+          <div class="row-3">
+            <input id="useDoseVal" class="input" type="number" step="0.01" placeholder="Label Dose (e.g., 250)" required />
+            <select id="useDoseUnit" class="input">
+              <option value="mL">mL</option>
+              <option value="g">g</option>
+            </select>
+            <input id="useWaterHa" class="input" type="number" step="1" placeholder="Water L/ha (e.g., 500)" required />
+          </div>
+          <div class="row-2">
+            <input id="usePhiDays" class="input" type="number" placeholder="PHI (Days)" required />
+            <input id="useReiHours" class="input" type="number" placeholder="REI (Hours)" required />
+          </div>
+          <input id="usePpe" class="input" type="text" placeholder="PPE &amp; Safety Restrictions" required />
+          <input id="useSourceRef" class="input" type="text" placeholder="Label Section / Page Reference" required />
+          <button class="btn btn-success" type="submit">Approve &amp; Publish Use Rule</button>
+        </form>
+      </section>
+    </div>
+
+    <section class="card mt-md">
+      <h2>Published Custom Records &amp; Audit Log</h2>
+      <div id="adminRecordsList" class="stack-list mt-sm"></div>
+    </section>
+  </main>
+
+  <script type="module" src="./admin.js"></script>
+</body>
+</html>

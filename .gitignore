@@ -1,7 +1,9 @@
-# Keep the Admin Portal strictly on the admin's local machine
-local-admin/
-
-# Environment & OS files
 .env
+.env.*
+!.env.example
 .DS_Store
 Thumbs.db
+node_modules/
+.firebase/
+firebase-debug.log
+*.local
