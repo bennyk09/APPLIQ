@@ -12,7 +12,7 @@ import {
   serverTimestamp
 } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
 
-// UI Elements
+// Core UI Containers
 const authLoading = document.getElementById("auth-loading");
 const authSection = document.getElementById("auth-section");
 const farmerWorkspace = document.getElementById("farmer-workspace");
@@ -22,12 +22,14 @@ const navUserName = document.getElementById("nav-user-name");
 const navRoleBadge = document.getElementById("nav-role-badge");
 const authAlert = document.getElementById("auth-alert");
 
-// Tabs & Forms
+// Tabs, Role Cards & Forms
 const tabLogin = document.getElementById("tab-login");
 const tabRegister = document.getElementById("tab-register");
 const loginForm = document.getElementById("login-form");
 const registerForm = document.getElementById("register-form");
 const btnLogout = document.getElementById("btn-logout");
+const roleInput = document.getElementById("reg-role");
+const roleOptions = document.querySelectorAll(".role-option");
 
 function showAlert(message) {
   authAlert.textContent = message;
@@ -38,6 +40,15 @@ function clearAlert() {
   authAlert.textContent = "";
   authAlert.classList.add("hidden");
 }
+
+// Interactive Role Card Selection
+roleOptions.forEach((btn) => {
+  btn.addEventListener("click", () => {
+    roleOptions.forEach((item) => item.classList.remove("active"));
+    btn.classList.add("active");
+    roleInput.value = btn.dataset.role;
+  });
+});
 
 // Switch between Login and Register tabs
 tabLogin.addEventListener("click", () => {
@@ -76,12 +87,12 @@ registerForm.addEventListener("submit", async (e) => {
   clearAlert();
 
   const fullName = document.getElementById("reg-name").value.trim();
-  const role = document.getElementById("reg-role").value;
+  const role = roleInput.value;
   const email = document.getElementById("reg-email").value.trim();
   const password = document.getElementById("reg-password").value;
 
   if (!["farmer", "user"].includes(role)) {
-    showAlert("Invalid role selected.");
+    showAlert("Please select a valid role (Farmer or General User).");
     return;
   }
 
@@ -113,7 +124,7 @@ onAuthStateChanged(auth, async (user) => {
   if (!user) {
     userControls.classList.add("hidden");
     authSection.classList.remove("hidden");
-    window.AAPLIO_SESSION = null;
+    window.APPLIQ_SESSION = null;
     return;
   }
 
@@ -121,33 +132,37 @@ onAuthStateChanged(auth, async (user) => {
     const profileSnap = await getDoc(doc(db, "users", user.uid));
     if (!profileSnap.exists()) {
       await signOut(auth);
-      showAlert("User profile record not found in Firestore.");
+      showAlert("Account profile record not found in Firestore.");
       return;
     }
 
     const profile = profileSnap.data();
 
-    // Prevent Admin account from using the public Farmer/User entry accidentally
+    // Keep Admin accounts isolated to the local Admin Portal
     if (profile.role === "admin") {
       await signOut(auth);
-      showAlert("Admin accounts must sign in through the local Admin Portal on the admin machine.");
+      showAlert("Administrator accounts must sign in via the local Admin Console.");
       return;
     }
 
-    // Expose session context for future feature modules
-    window.AAPLIO_SESSION = { user, profile };
+    window.APPLIQ_SESSION = { user, profile };
 
+    const displayName = profile.fullName || user.email;
     authSection.classList.add("hidden");
     userControls.classList.remove("hidden");
-    navUserName.textContent = profile.fullName || user.email;
+    navUserName.textContent = displayName;
     navRoleBadge.textContent = profile.role;
 
     if (profile.role === "farmer") {
+      const greetingEl = document.getElementById("farmer-greeting-name");
+      if (greetingEl) greetingEl.textContent = displayName;
       farmerWorkspace.classList.remove("hidden");
     } else {
+      const greetingEl = document.getElementById("user-greeting-name");
+      if (greetingEl) greetingEl.textContent = displayName;
       userWorkspace.classList.remove("hidden");
     }
   } catch (err) {
-    showAlert("Error loading user profile: " + err.message);
+    showAlert("Error loading APPLIQ profile: " + err.message);
   }
 });

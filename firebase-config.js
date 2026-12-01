@@ -3,6 +3,7 @@ import { getAnalytics, isSupported } from "https://www.gstatic.com/firebasejs/11
 import { getAuth } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
 import { getFirestore } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
 
+// APPLIQ Firebase Configuration
 const firebaseConfig = {
   apiKey: "AIzaSyDtsZntx30ISr2mQGJEWWgsAXTnLRqP3eQ",
   authDomain: "church-wifi-prank.firebaseapp.com",
@@ -17,7 +18,6 @@ const app = initializeApp(firebaseConfig);
 export const auth = getAuth(app);
 export const db = getFirestore(app);
 
-// Initialize Analytics safely so offline mode or ad-blockers never break auth/db
 export let analytics = null;
 isSupported().then((supported) => {
   if (supported) {

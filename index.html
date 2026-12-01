@@ -3,145 +3,303 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AAPLIO — Agricultural Field &amp; Decision Platform</title>
+  <title>APPLIQ — Smart Field &amp; Crop Protection Companion</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
-  <!-- Top Header -->
-  <header class="topbar">
-    <div class="brand">
-      <span class="brand-mark">AAPLIO</span>
-      <span class="brand-sub">Field &amp; Crop Protection Platform</span>
-    </div>
-    <div id="user-controls" class="user-controls hidden">
-      <span id="nav-user-name" class="user-name"></span>
-      <span id="nav-role-badge" class="badge"></span>
-      <button id="btn-logout" class="btn btn-outline">Logout</button>
+  <!-- Navigation Bar -->
+  <header class="navbar">
+    <div class="navbar-inner">
+      <a href="./index.html" class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/>
+            <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <span class="brand-name">APPLIQ</span>
+          <span class="brand-tagline">Kisan Field &amp; Crop Companion</span>
+        </div>
+      </a>
+
+      <div id="user-controls" class="user-controls hidden">
+        <div class="user-pill">
+          <span id="nav-user-name" class="user-name"></span>
+          <span id="nav-role-badge" class="role-badge"></span>
+        </div>
+        <button id="btn-logout" class="btn btn-ghost" type="button">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>
+          </svg>
+          Sign Out
+        </button>
+      </div>
     </div>
   </header>
 
-  <!-- Loading Overlay -->
-  <main class="container">
-    <div id="auth-loading" class="card center-text">
-      <p>Checking session...</p>
+  <main class="page-shell">
+    <!-- Session Check Loader -->
+    <div id="auth-loading" class="loader-card">
+      <div class="spinner"></div>
+      <p>Connecting to APPLIQ workspace...</p>
     </div>
 
-    <!-- Shared Login & Registration View -->
-    <section id="auth-section" class="auth-wrapper hidden">
-      <div class="card auth-card">
-        <div class="tab-bar">
-          <button id="tab-login" class="tab active" type="button">Sign In</button>
-          <button id="tab-register" class="tab" type="button">Create Account</button>
+    <!-- SHARED AUTHENTICATION SPLIT VIEW -->
+    <section id="auth-section" class="auth-grid hidden">
+      <!-- Left Companion Story Panel -->
+      <div class="hero-panel">
+        <div class="hero-chip">
+          <span class="dot-live"></span>
+          Field-First Agri Decision Platform
+        </div>
+        <h1>Precision farming support built for every acre.</h1>
+        <p class="hero-desc">
+          Map your farm boundaries accurately, verify crop-protection labels, and calculate safe tank mixes—designed for clarity in the field.
+        </p>
+
+        <div class="feature-highlights">
+          <div class="highlight-item">
+            <div class="highlight-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/>
+              </svg>
+            </div>
+            <div>
+              <strong>GNSS Field Mapping</strong>
+              <span>Record boundaries with live GPS accuracy feedback &amp; area calculation.</span>
+            </div>
+          </div>
+
+          <div class="highlight-item">
+            <div class="highlight-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/>
+              </svg>
+            </div>
+            <div>
+              <strong>Verified Label &amp; QR Check</strong>
+              <span>Validate products against approved crop, target pest, and PHI rules.</span>
+            </div>
+          </div>
+
+          <div class="highlight-item">
+            <div class="highlight-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M10 2v7.31"/><path d="M14 9.3V1.99"/><path d="M8.5 2h7"/><path d="M14 9.3a6.5 6.5 0 1 1-4 0"/>
+              </svg>
+            </div>
+            <div>
+              <strong>Label-Safe Mixing Calculator</strong>
+              <span>Exact dosage and tank-fill guidance without guesswork.</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Login / Registration Card -->
+      <div class="auth-card">
+        <div class="segmented-tabs" role="tablist">
+          <button id="tab-login" class="seg-tab active" type="button">Sign In</button>
+          <button id="tab-register" class="seg-tab" type="button">Create Account</button>
         </div>
 
         <div id="auth-alert" class="alert hidden"></div>
 
         <!-- Login Form -->
         <form id="login-form" class="form-stack">
-          <h2>Welcome Back</h2>
-          <p class="muted">Sign in to access your Farmer or User workspace.</p>
+          <div class="form-header">
+            <h2>Welcome back</h2>
+            <p>Enter your credentials to open your Farmer or User dashboard.</p>
+          </div>
 
-          <label>
-            Email Address
-            <input type="email" id="login-email" required placeholder="name@example.com" />
-          </label>
+          <div class="field-group">
+            <label for="login-email">Email Address</label>
+            <input type="email" id="login-email" required placeholder="farmer@example.com" />
+          </div>
 
-          <label>
-            Password
-            <input type="password" id="login-password" required placeholder="••••••••" />
-          </label>
+          <div class="field-group">
+            <label for="login-password">Password</label>
+            <input type="password" id="login-password" required placeholder="Enter your password" />
+          </div>
 
-          <button type="submit" class="btn btn-primary">Sign In</button>
+          <button type="submit" class="btn btn-primary btn-block">Sign In to APPLIQ</button>
         </form>
 
         <!-- Registration Form -->
         <form id="register-form" class="form-stack hidden">
-          <h2>Register on AAPLIO</h2>
-          <p class="muted">Choose your account type to configure your workspace.</p>
+          <div class="form-header">
+            <h2>Join APPLIQ</h2>
+            <p>Select how you will use APPLIQ to tailor your workspace.</p>
+          </div>
 
-          <label>
-            Full Name
-            <input type="text" id="reg-name" required placeholder="Enter your full name" />
-          </label>
+          <div class="field-group">
+            <label>Select Your Role</label>
+            <input type="hidden" id="reg-role" value="farmer" />
+            <div class="role-selector-grid">
+              <button type="button" class="role-option active" data-role="farmer">
+                <span class="role-option-title">Farmer</span>
+                <span class="role-option-desc">Map fields, manage farms &amp; calculate spray mixes</span>
+              </button>
+              <button type="button" class="role-option" data-role="user">
+                <span class="role-option-title">General User</span>
+                <span class="role-option-desc">Check product labels &amp; crop advisories</span>
+              </button>
+            </div>
+          </div>
 
-          <label>
-            Account Type
-            <select id="reg-role" required>
-              <option value="farmer">Farmer (Farms, Field Mapping &amp; Spraying)</option>
-              <option value="user">General User (Product Lookup &amp; Advisories)</option>
-            </select>
-          </label>
+          <div class="field-group">
+            <label for="reg-name">Full Name</label>
+            <input type="text" id="reg-name" required placeholder="e.g., Ramesh Kumar" />
+          </div>
 
-          <label>
-            Email Address
+          <div class="field-group">
+            <label for="reg-email">Email Address</label>
             <input type="email" id="reg-email" required placeholder="name@example.com" />
-          </label>
+          </div>
 
-          <label>
-            Password (min. 6 characters)
-            <input type="password" id="reg-password" minlength="6" required placeholder="••••••••" />
-          </label>
+          <div class="field-group">
+            <label for="reg-password">Create Password</label>
+            <input type="password" id="reg-password" minlength="6" required placeholder="Minimum 6 characters" />
+          </div>
 
-          <button type="submit" class="btn btn-primary">Create Account</button>
+          <button type="submit" class="btn btn-primary btn-block">Create APPLIQ Account</button>
         </form>
       </div>
     </section>
 
-    <!-- FARMER WORKSPACE (Shown when role == 'farmer') -->
+    <!-- FARMER WORKSPACE (role == 'farmer') -->
     <section id="farmer-workspace" class="workspace hidden">
-      <div class="workspace-header">
-        <div>
-          <h1>Farmer Workspace</h1>
-          <p class="muted">Manage your farms, field boundaries, chemical verification, and label calculations.</p>
+      <div class="welcome-banner">
+        <div class="welcome-copy">
+          <span class="banner-eyebrow">FARMER COMPANION WORKSPACE</span>
+          <h1>Namaste, <span id="farmer-greeting-name">Farmer</span></h1>
+          <p>Manage your farm boundaries, verify crop-protection inputs, and plan safe applications.</p>
         </div>
-        <span class="status-pill online">Firebase Connected</span>
+        <div class="status-cluster">
+          <span class="sync-badge">
+            <span class="dot-live"></span> Cloud Sync Active
+          </span>
+        </div>
       </div>
 
-      <div class="grid-cards">
-        <div class="card module-card">
-          <h3>1. Field Mapping &amp; GIS</h3>
-          <p class="muted">View map, record field boundaries, inspect GPS accuracy, and calculate area.</p>
-          <span class="tag">Module Ready for Next Step</span>
-        </div>
-        <div class="card module-card">
-          <h3>2. My Farms &amp; Crops</h3>
-          <p class="muted">Register farms, crop cycles, sowing dates, and pest observations.</p>
-          <span class="tag">Module Ready for Next Step</span>
-        </div>
-        <div class="card module-card">
-          <h3>3. Chemical QR / Barcode Lookup</h3>
-          <p class="muted">Verify pesticide products, batches, and approved crop–pest uses.</p>
-          <span class="tag">Module Ready for Next Step</span>
-        </div>
-        <div class="card module-card">
-          <h3>4. Label Mixing Calculator</h3>
-          <p class="muted">Compute verified label dosages, tank fills, and safety intervals (PHI/REI).</p>
-          <span class="tag">Module Ready for Next Step</span>
-        </div>
+      <div class="module-grid">
+        <article class="feature-card">
+          <div class="card-top">
+            <div class="icon-box emerald">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/>
+              </svg>
+            </div>
+            <span class="pill-step">Priority 01</span>
+          </div>
+          <h3>Field Mapping &amp; GIS</h3>
+          <p>Open interactive map, walk or trace field boundaries, inspect GPS accuracy, and measure exact acreage.</p>
+          <div class="card-footer">
+            <span class="status-text">Ready for module build</span>
+          </div>
+        </article>
+
+        <article class="feature-card">
+          <div class="card-top">
+            <div class="icon-box amber">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M12 22V8"/><path d="M5 12H2a10 10 0 0 0 20 0h-3"/><path d="M12 8a4 4 0 0 0-4-4H4a4 4 0 0 0 4 4h4Z"/><path d="M12 8a4 4 0 0 1 4-4h4a4 4 0 0 1-4 4h-4Z"/>
+              </svg>
+            </div>
+            <span class="pill-step">Priority 02</span>
+          </div>
+          <h3>My Farms &amp; Crop Cycles</h3>
+          <p>Register farm plots, log sown crops, track growth stages, and record pest or disease observations.</p>
+          <div class="card-footer">
+            <span class="status-text">Ready for module build</span>
+          </div>
+        </article>
+
+        <article class="feature-card">
+          <div class="card-top">
+            <div class="icon-box emerald">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/>
+              </svg>
+            </div>
+            <span class="pill-step">Priority 03</span>
+          </div>
+          <h3>Input QR &amp; Label Check</h3>
+          <p>Scan or search pesticide packs to verify batch validity and confirm approved crop–pest usage.</p>
+          <div class="card-footer">
+            <span class="status-text">Ready for module build</span>
+          </div>
+        </article>
+
+        <article class="feature-card">
+          <div class="card-top">
+            <div class="icon-box amber">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M10 2v7.31"/><path d="M14 9.3V1.99"/><path d="M8.5 2h7"/><path d="M14 9.3a6.5 6.5 0 1 1-4 0"/>
+              </svg>
+            </div>
+            <span class="pill-step">Priority 04</span>
+          </div>
+          <h3>Safe Mixing Calculator</h3>
+          <p>Calculate exact label-approved product quantities, water volumes, tank fills, and PHI/REI intervals.</p>
+          <div class="card-footer">
+            <span class="status-text">Ready for module build</span>
+          </div>
+        </article>
       </div>
     </section>
 
-    <!-- GENERAL USER WORKSPACE (Shown when role == 'user') -->
+    <!-- GENERAL USER WORKSPACE (role == 'user') -->
     <section id="user-workspace" class="workspace hidden">
-      <div class="workspace-header">
-        <div>
-          <h1>User Portal</h1>
-          <p class="muted">Explore verified pesticide catalogues, safety labels, and crop protection guidance.</p>
+      <div class="welcome-banner user-banner">
+        <div class="welcome-copy">
+          <span class="banner-eyebrow">ADVISORY &amp; CATALOGUE PORTAL</span>
+          <h1>Welcome, <span id="user-greeting-name">User</span></h1>
+          <p>Browse reviewed agricultural formulations, regulatory approvals, and Integrated Pest Management guides.</p>
         </div>
-        <span class="status-pill online">Firebase Connected</span>
+        <div class="status-cluster">
+          <span class="sync-badge">
+            <span class="dot-live"></span> Verified Catalogue Online
+          </span>
+        </div>
       </div>
 
-      <div class="grid-cards">
-        <div class="card module-card">
-          <h3>Verified Product Catalogue</h3>
-          <p class="muted">Search reviewed formulations, active ingredients, and regulatory status.</p>
-          <span class="tag">Module Ready for Next Step</span>
-        </div>
-        <div class="card module-card">
-          <h3>Crop &amp; Pest Advisories</h3>
-          <p class="muted">Inspect approved-use records and Integrated Pest Management (IPM) guidance.</p>
-          <span class="tag">Module Ready for Next Step</span>
-        </div>
+      <div class="module-grid">
+        <article class="feature-card">
+          <div class="card-top">
+            <div class="icon-box emerald">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+              </svg>
+            </div>
+            <span class="pill-step">Catalogue</span>
+          </div>
+          <h3>Verified Product Directory</h3>
+          <p>Search official formulations, active ingredient concentrations, registration numbers, and safety status.</p>
+          <div class="card-footer">
+            <span class="status-text">Ready for module build</span>
+          </div>
+        </article>
+
+        <article class="feature-card">
+          <div class="card-top">
+            <div class="icon-box amber">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>
+              </svg>
+            </div>
+            <span class="pill-step">Guidance</span>
+          </div>
+          <h3>Crop &amp; Pest Advisory Library</h3>
+          <p>Inspect approved crop-target combinations, non-chemical IPM practices, and pre-harvest safety intervals.</p>
+          <div class="card-footer">
+            <span class="status-text">Ready for module build</span>
+          </div>
+        </article>
       </div>
     </section>
   </main>
