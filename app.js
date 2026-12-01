@@ -12,7 +12,6 @@ import {
   serverTimestamp
 } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
 
-// Elements
 const authModal = document.getElementById("auth-modal");
 const btnOpenAuth = document.getElementById("btn-open-auth");
 const btnCloseAuth = document.getElementById("btn-close-auth");
@@ -26,7 +25,6 @@ const userAvatarCircle = document.getElementById("user-avatar-circle");
 const btnLogout = document.getElementById("btn-logout");
 const toastEl = document.getElementById("toast");
 
-// Modal Tabs & Forms
 const tabLogin = document.getElementById("tab-login");
 const tabRegister = document.getElementById("tab-register");
 const loginForm = document.getElementById("login-form");
@@ -35,7 +33,6 @@ const authAlert = document.getElementById("auth-alert");
 const roleInput = document.getElementById("reg-role");
 const roleCardBtns = document.querySelectorAll(".role-card-btn");
 
-// Filtering & Role Switcher
 const switchBtns = document.querySelectorAll(".switch-btn");
 const filterChips = document.querySelectorAll(".filter-chip");
 const moduleCards = document.querySelectorAll(".hm-card");
@@ -47,7 +44,6 @@ let activeRoleView = "farmer";
 let activeCategory = "all";
 let currentLang = "en";
 
-// Bilingual Labels (English & Telugu)
 const i18n = {
   en: {
     langBtn: "తెలుగు",
@@ -69,6 +65,14 @@ const i18n = {
   }
 };
 
+export function showToast(msg) {
+  toastEl.textContent = msg;
+  toastEl.classList.remove("hidden");
+  clearTimeout(window.__toastTimer);
+  window.__toastTimer = setTimeout(() => toastEl.classList.add("hidden"), 3400);
+}
+window.APPLIQ_TOAST = showToast;
+
 btnLangToggle.addEventListener("click", () => {
   currentLang = currentLang === "en" ? "te" : "en";
   const dict = i18n[currentLang];
@@ -80,12 +84,6 @@ btnLangToggle.addEventListener("click", () => {
     }
   });
 });
-
-function showToast(msg) {
-  toastEl.textContent = msg;
-  toastEl.classList.remove("hidden");
-  setTimeout(() => toastEl.classList.add("hidden"), 3200);
-}
 
 function showAlert(msg) {
   authAlert.textContent = msg;
@@ -100,12 +98,10 @@ function clearAlert() {
 function openAuthModal(mode = "login") {
   clearAlert();
   authModal.classList.remove("hidden");
-  if (mode === "register") {
-    tabRegister.click();
-  } else {
-    tabLogin.click();
-  }
+  if (mode === "register") tabRegister.click();
+  else tabLogin.click();
 }
+window.APPLIQ_OPEN_AUTH = openAuthModal;
 
 function closeAuthModal() {
   authModal.classList.add("hidden");
@@ -117,7 +113,6 @@ authModal.addEventListener("click", (e) => {
   if (e.target === authModal) closeAuthModal();
 });
 
-// Modal Tab Switching
 tabLogin.addEventListener("click", () => {
   clearAlert();
   tabLogin.classList.add("active");
@@ -134,7 +129,6 @@ tabRegister.addEventListener("click", () => {
   loginForm.classList.add("hidden");
 });
 
-// Role Card Selection inside Register Form
 roleCardBtns.forEach((btn) => {
   btn.addEventListener("click", () => {
     roleCardBtns.forEach((b) => b.classList.remove("active"));
@@ -143,7 +137,6 @@ roleCardBtns.forEach((btn) => {
   });
 });
 
-// Filter Module Cards by Role & Activity
 function applyModuleFilters() {
   let visibleCount = 0;
   moduleCards.forEach((card) => {
@@ -164,7 +157,6 @@ function applyModuleFilters() {
   modulesCountLabel.textContent = `${visibleCount} module${visibleCount === 1 ? "" : "s"} available for ${labelRole} view`;
 }
 
-// Top Farmer / User Pill Switch
 switchBtns.forEach((btn) => {
   btn.addEventListener("click", () => {
     switchBtns.forEach((b) => b.classList.remove("active"));
@@ -174,7 +166,6 @@ switchBtns.forEach((btn) => {
   });
 });
 
-// Activity Filter Chips
 filterChips.forEach((chip) => {
   chip.addEventListener("click", () => {
     filterChips.forEach((c) => c.classList.remove("active"));
@@ -190,26 +181,25 @@ btnResetFilters.addEventListener("click", () => {
   applyModuleFilters();
 });
 
-// Hero CTA & Card Action Buttons
 btnHeroCta.addEventListener("click", () => {
-  if (!window.APPLIQ_SESSION) {
-    openAuthModal("login");
-  } else {
-    document.getElementById("modules-grid").scrollIntoView({ behavior: "smooth" });
-  }
+  document.getElementById("field-mapping-studio").scrollIntoView({ behavior: "smooth" });
 });
 
 document.querySelectorAll(".card-action-btn").forEach((btn) => {
   btn.addEventListener("click", () => {
+    const mod = btn.dataset.module;
+    if (mod === "Field Mapping") {
+      document.getElementById("field-mapping-studio").scrollIntoView({ behavior: "smooth" });
+      return;
+    }
     if (!window.APPLIQ_SESSION) {
       openAuthModal("login");
     } else {
-      showToast(`${btn.dataset.module} module selected — ready for next build step.`);
+      showToast(`${mod} module is queued next after Field Mapping validation.`);
     }
   });
 });
 
-// Firebase Login
 loginForm.addEventListener("submit", async (e) => {
   e.preventDefault();
   clearAlert();
@@ -224,7 +214,6 @@ loginForm.addEventListener("submit", async (e) => {
   }
 });
 
-// Firebase Registration
 registerForm.addEventListener("submit", async (e) => {
   e.preventDefault();
   clearAlert();
@@ -255,13 +244,11 @@ registerForm.addEventListener("submit", async (e) => {
   }
 });
 
-// Firebase Logout
 btnLogout.addEventListener("click", async () => {
   await signOut(auth);
   showToast("Signed out of APPLIQ.");
 });
 
-// Auth State Observer
 onAuthStateChanged(auth, async (user) => {
   if (!user) {
     window.APPLIQ_SESSION = null;
@@ -269,9 +256,10 @@ onAuthStateChanged(auth, async (user) => {
     userControls.classList.add("hidden");
     userAvatarCircle.textContent = "AP";
     heroTitle.textContent = i18n[currentLang].heroTitle;
-    heroSessionStatus.textContent = "Guest (Sign in required)";
-    heroCtaText.textContent = "Sign in to start";
+    heroSessionStatus.textContent = "Offline Local Mode (Sign in to sync)";
+    heroCtaText.textContent = "Open Field Map";
     applyModuleFilters();
+    window.dispatchEvent(new CustomEvent("appliq:auth-changed", { detail: null }));
     return;
   }
 
@@ -308,19 +296,18 @@ onAuthStateChanged(auth, async (user) => {
     userAvatarCircle.textContent = initials || "AP";
 
     heroTitle.textContent = `Namaste, ${displayName}.`;
-    heroSessionStatus.textContent = `Active (${profile.role.toUpperCase()})`;
-    heroCtaText.textContent = "Explore tools";
+    heroSessionStatus.textContent = `Cloud Sync Active (${profile.role.toUpperCase()})`;
+    heroCtaText.textContent = "Map a Field";
 
-    // Automatically switch view to the signed-in user's role
     activeRoleView = profile.role === "farmer" ? "farmer" : "user";
     switchBtns.forEach((b) =>
       b.classList.toggle("active", b.dataset.viewRole === activeRoleView)
     );
     applyModuleFilters();
+    window.dispatchEvent(new CustomEvent("appliq:auth-changed", { detail: window.APPLIQ_SESSION }));
   } catch (err) {
     showToast("Profile load error: " + err.message);
   }
 });
 
-// Initial render
 applyModuleFilters();
