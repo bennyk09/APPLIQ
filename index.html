@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AAPLIO — Agricultural Field &amp; Decision Platform</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- Top Header -->
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark">AAPLIO</span>
+      <span class="brand-sub">Field &amp; Crop Protection Platform</span>
+    </div>
+    <div id="user-controls" class="user-controls hidden">
+      <span id="nav-user-name" class="user-name"></span>
+      <span id="nav-role-badge" class="badge"></span>
+      <button id="btn-logout" class="btn btn-outline">Logout</button>
+    </div>
+  </header>
+
+  <!-- Loading Overlay -->
+  <main class="container">
+    <div id="auth-loading" class="card center-text">
+      <p>Checking session...</p>
+    </div>
+
+    <!-- Shared Login & Registration View -->
+    <section id="auth-section" class="auth-wrapper hidden">
+      <div class="card auth-card">
+        <div class="tab-bar">
+          <button id="tab-login" class="tab active" type="button">Sign In</button>
+          <button id="tab-register" class="tab" type="button">Create Account</button>
+        </div>
+
+        <div id="auth-alert" class="alert hidden"></div>
+
+        <!-- Login Form -->
+        <form id="login-form" class="form-stack">
+          <h2>Welcome Back</h2>
+          <p class="muted">Sign in to access your Farmer or User workspace.</p>
+
+          <label>
+            Email Address
+            <input type="email" id="login-email" required placeholder="name@example.com" />
+          </label>
+
+          <label>
+            Password
+            <input type="password" id="login-password" required placeholder="••••••••" />
+          </label>
+
+          <button type="submit" class="btn btn-primary">Sign In</button>
+        </form>
+
+        <!-- Registration Form -->
+        <form id="register-form" class="form-stack hidden">
+          <h2>Register on AAPLIO</h2>
+          <p class="muted">Choose your account type to configure your workspace.</p>
+
+          <label>
+            Full Name
+            <input type="text" id="reg-name" required placeholder="Enter your full name" />
+          </label>
+
+          <label>
+            Account Type
+            <select id="reg-role" required>
+              <option value="farmer">Farmer (Farms, Field Mapping &amp; Spraying)</option>
+              <option value="user">General User (Product Lookup &amp; Advisories)</option>
+            </select>
+          </label>
+
+          <label>
+            Email Address
+            <input type="email" id="reg-email" required placeholder="name@example.com" />
+          </label>
+
+          <label>
+            Password (min. 6 characters)
+            <input type="password" id="reg-password" minlength="6" required placeholder="••••••••" />
+          </label>
+
+          <button type="submit" class="btn btn-primary">Create Account</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- FARMER WORKSPACE (Shown when role == 'farmer') -->
+    <section id="farmer-workspace" class="workspace hidden">
+      <div class="workspace-header">
+        <div>
+          <h1>Farmer Workspace</h1>
+          <p class="muted">Manage your farms, field boundaries, chemical verification, and label calculations.</p>
+        </div>
+        <span class="status-pill online">Firebase Connected</span>
+      </div>
+
+      <div class="grid-cards">
+        <div class="card module-card">
+          <h3>1. Field Mapping &amp; GIS</h3>
+          <p class="muted">View map, record field boundaries, inspect GPS accuracy, and calculate area.</p>
+          <span class="tag">Module Ready for Next Step</span>
+        </div>
+        <div class="card module-card">
+          <h3>2. My Farms &amp; Crops</h3>
+          <p class="muted">Register farms, crop cycles, sowing dates, and pest observations.</p>
+          <span class="tag">Module Ready for Next Step</span>
+        </div>
+        <div class="card module-card">
+          <h3>3. Chemical QR / Barcode Lookup</h3>
+          <p class="muted">Verify pesticide products, batches, and approved crop–pest uses.</p>
+          <span class="tag">Module Ready for Next Step</span>
+        </div>
+        <div class="card module-card">
+          <h3>4. Label Mixing Calculator</h3>
+          <p class="muted">Compute verified label dosages, tank fills, and safety intervals (PHI/REI).</p>
+          <span class="tag">Module Ready for Next Step</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- GENERAL USER WORKSPACE (Shown when role == 'user') -->
+    <section id="user-workspace" class="workspace hidden">
+      <div class="workspace-header">
+        <div>
+          <h1>User Portal</h1>
+          <p class="muted">Explore verified pesticide catalogues, safety labels, and crop protection guidance.</p>
+        </div>
+        <span class="status-pill online">Firebase Connected</span>
+      </div>
+
+      <div class="grid-cards">
+        <div class="card module-card">
+          <h3>Verified Product Catalogue</h3>
+          <p class="muted">Search reviewed formulations, active ingredients, and regulatory status.</p>
+          <span class="tag">Module Ready for Next Step</span>
+        </div>
+        <div class="card module-card">
+          <h3>Crop &amp; Pest Advisories</h3>
+          <p class="muted">Inspect approved-use records and Integrated Pest Management (IPM) guidance.</p>
+          <span class="tag">Module Ready for Next Step</span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

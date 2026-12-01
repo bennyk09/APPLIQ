@@ -1,0 +1,887 @@
+# AAPLIO — Software Platform Build Specification
+
+**Document:** `build.md`  
+**Version:** 1.0  
+**Status:** Implementation baseline  
+**Primary focus:** Field mapping, farmer accounts, pesticide identification, crop–pest–product validation, and offline-first operation.
+
+---
+
+## 1. Product objective
+
+AAPLIO is an offline-first agricultural field-mapping and pesticide-application decision-support platform. It helps a farmer:
+
+1. Register and manage farms and fields.
+2. View a map before creating or editing a field.
+3. Record field boundaries and calculate area.
+4. Identify a pesticide product from its QR code or barcode.
+5. Verify the product and its batch details against trusted records where verification is available.
+6. Check whether the exact product/formulation is approved for the selected crop and target pest.
+7. Calculate label-based mixing quantities without inventing or changing label directions.
+8. View crop-protection guidance and estimate treatment economics.
+9. Later, connect to the ESP32 AAPLIO hardware for live spraying records.
+
+### 1.1 Core product principles
+
+- **Field mapping is the first major feature.** The map must open immediately, even while GPS is acquiring a fix.
+- **Accuracy must be visible.** Show positioning quality and uncertainty; never display ordinary phone GPS as centimetre-accurate.
+- **Regulatory data is authoritative.** Product-use rules and dosage must come from reviewed, current labels and official records.
+- **No invented recommendations.** If a product, formulation, crop, pest, or label cannot be verified, do not generate a dosage.
+- **Offline-first.** Farmers must be able to view saved fields and continue recording field work without continuous internet access.
+- **Hardware-independent software.** The mobile app and backend must work with simulated telemetry before the ESP32 is integrated.
+
+## 2. V1 scope and exclusions
+
+### Included in V1
+
+- Android-first Flutter application.
+- Farmer registration/login and profile.
+- Farm and field management.
+- Interactive map with selectable basemap layers.
+- Smartphone GNSS field-boundary recording.
+- Field polygon editing, validation, area and perimeter calculation.
+- Offline storage and map-region download where the tile provider permits it.
+- QR/barcode scanning and product lookup.
+- Curated pesticide/product database with source and review history.
+- Crop, pest and approved-use validation.
+- Label-based mixing calculator.
+- Basic IPM and treatment-cost assessment.
+- Admin portal for product/label review and data updates.
+- Hardware integration interfaces and simulated telemetry.
+
+### Not promised in V1
+
+- Guaranteed 2-metre movement detection using every smartphone.
+- Centimetre-level field mapping without a suitable RTK GNSS receiver and correction service.
+- Complete automatic access to every Indian pesticide record through a public API.
+- Automatic proof that a scanned QR code is genuine.
+- Automatic identification of every pest or disease from a photograph.
+- Proof of actual droplet deposition from GPS tracks alone.
+- Autonomous pesticide recommendations or spray control.
+
+## 3. Technology architecture
+
+| Layer | Recommended technology | Responsibility |
+|---|---|---|
+| Mobile application | Flutter (Android first) | Farmer-facing interface and workflows |
+| Map renderer | MapLibre Flutter | Basemaps, markers, polygons, layers and offline regions |
+| Location | Android Fused Location Provider; later external GNSS adapter | Location fixes, timestamps and accuracy metadata |
+| QR/barcode | Google ML Kit Barcode Scanning | Decode supported 1D/2D codes |
+| Offline database | SQLite | Local profiles/cache, field drafts and sync queue |
+| Backend API | Python FastAPI | Business rules, validation, data access and telemetry ingestion |
+| Main database | PostgreSQL | Users, farms, products, approved uses and records |
+| Geospatial extension | PostGIS | Spatial validation, queries, field geometry and area calculations |
+| Authentication | Supabase Auth | OTP/session management |
+| File storage | Supabase Storage or S3-compatible storage | Label PDFs, product evidence and reports |
+| Device messaging (later) | MQTT broker | ESP32 telemetry and device messages |
+| Admin web app | React / Next.js | User support, data curation and approvals |
+
+### 3.1 High-level architecture
+
+```mermaid
+flowchart TD
+    A[Flutter Mobile App] --> B[Local SQLite + Offline Queue]
+    A --> C[MapLibre Map Renderer]
+    A --> D[Phone GNSS / Future RTK Receiver]
+    A --> E[ML Kit QR and Barcode Scanner]
+    A <-->|HTTPS REST| F[FastAPI Backend]
+    F --> G[(PostgreSQL + PostGIS)]
+    F --> H[Object Storage: Labels / Photos / Reports]
+    I[Admin Web Portal] <-->|HTTPS| F
+    J[Official Sources + Reviewed Label Imports] --> K[Admin Review and Versioning]
+    K --> G
+    L[ESP32 Hardware - Later] <-->|BLE| A
+    L -->|MQTT via Internet Gateway - Later| M[MQTT Broker]
+    M --> F
+```
+
+### 3.2 Backend design
+
+Use a modular monolith initially, not microservices. Keep modules separated in code, but deploy one FastAPI service until usage justifies splitting services.
+
+Backend modules:
+
+- `auth`: JWT verification, roles and account ownership.
+- `farm`: farms, fields and crop cycles.
+- `gis`: field geometry, spatial validation and area calculations.
+- `product`: product identity, barcode identifiers, manufacturers and batches.
+- `regulatory`: source documents, registrations, label versions and restrictions.
+- `recommendation`: approved-use matching and IPM/economic assessment.
+- `calculator`: unit-safe label-based dose and tank calculations.
+- `device`: device registry, pairing and configuration.
+- `telemetry`: future hardware messages and spray sessions.
+- `sync`: idempotent upload/download and conflict handling.
+- `admin`: content review, audit history and publishing controls.
+
+## 4. Application screens and navigation
+
+### 4.1 Main navigation
+
+1. **Home / Map** — open the map and show saved fields.
+2. **My Farms** — create and manage farms.
+3. **Scan Chemical** — scan QR/barcode or search manually.
+4. **Crop & Pest** — manage crop cycles and observations.
+5. **Recommendations** — validated product-use information and economic assessment.
+6. **Spraying** — later hardware pairing and live application monitoring.
+7. **History** — field edits, scans, recommendations and spray-session reports.
+8. **Profile / Settings** — language, account, permissions and offline downloads.
+
+### 4.2 Map-first startup behaviour
+
+- Render the map using a cached or default camera position immediately.
+- Load the farmer's saved fields from SQLite before requesting the network.
+- Request location permission only when the user invokes a location-dependent feature or enables location display.
+- Show a location-acquiring state while obtaining a fresh fix.
+- Display a current-position marker and its uncertainty circle when a fix is available.
+- Never block map rendering while GPS, authentication refresh or cloud data is loading.
+- If a basemap is unavailable, show saved field boundaries over cached tiles or a clear offline grid/outline view.
+
+## 5. Field mapping and GIS engine
+
+Field mapping is the highest-priority module and must be built and tested before pesticide recommendation features.
+
+### 5.1 Map-provider strategy
+
+Use MapLibre as the renderer. MapLibre is not itself a source of map imagery; configure a lawful tile/style provider.
+
+Support a provider abstraction so the basemap can be changed without changing field data:
+
+- Street/road map layer.
+- Satellite imagery layer, if licensed and available.
+- Terrain layer, if available.
+- Farmer's field boundary and field labels.
+- Current location and accuracy circle.
+- Saved points, field notes and later spray tracks.
+
+**Tile and imagery policy:** confirm the provider's licensing, attribution, rate limits and offline-download rights before launch. Do not bulk-download public OpenStreetMap standard tiles. Do not assume Google Maps tiles or satellite imagery may be cached or traced into a separate field-boundary dataset. Store farmer-collected coordinates as AAPLIO's own geometry, independently of the basemap provider.
+
+### 5.2 Location acquisition
+
+Create a location abstraction:
+
+```text
+LocationProvider
+  ├── PhoneLocationProvider (V1)
+  └── ExternalGnssProvider (later RTK)
+```
+
+Every location observation must store:
+
+- latitude and longitude;
+- horizontal accuracy estimate in metres;
+- altitude and vertical accuracy when available;
+- speed and bearing when available;
+- device/provider timestamp;
+- receive timestamp;
+- provider/source type;
+- GNSS quality state when an external receiver supplies it;
+- whether the fix is mock/simulated, if detectable.
+
+Use Android's fused location provider for phone positioning. Request high-accuracy updates during active boundary recording; use lower-power updates when the map is only displaying the farmer's location.
+
+### 5.3 Accuracy states
+
+Use explicit quality labels, configurable after testing:
+
+| State | V1 interpretation | UI behaviour |
+|---|---|---|
+| Good phone fix | Reported horizontal accuracy ≤ 5 m | Accept provisionally; show uncertainty circle |
+| Weak phone fix | Accuracy > 5 m and ≤ 15 m | Show warning; request more observations |
+| Poor/stale fix | Accuracy > 15 m or stale timestamp | Do not silently add to final boundary |
+| RTK Fixed | Receiver explicitly reports RTK Fixed | Show RTK quality and receiver-reported accuracy |
+| RTK Float | Receiver explicitly reports RTK Float | Show reduced confidence; do not claim fixed-level precision |
+| No fix | No valid current observation | Pause boundary recording or allow manual map editing |
+
+These are starting product thresholds, not universal GNSS guarantees. Tune them using device and field trials.
+
+### 5.4 Two-metre movement requirement
+
+A normal smartphone GPS can have a horizontal uncertainty larger than two metres. Therefore V1 must not promise that every two-metre walk will be detected reliably.
+
+Implement uncertainty-aware movement detection:
+
+1. Keep raw consecutive fixes and their accuracy estimates.
+2. Calculate geodesic displacement between fixes.
+3. Compare displacement with combined location uncertainty.
+4. Mark movement as **confirmed**, **ambiguous**, or **not detected**.
+5. Use step/IMU information only as a supporting movement cue, not as an absolute coordinate source.
+6. For a validated two-metre boundary requirement, use an external RTK-capable receiver and test it against surveyed control points.
+
+A conservative initial heuristic is to treat displacement as ambiguous when it is not clearly larger than the combined reported uncertainty. Do not force a two-metre movement onto the map by smoothing or interpolation.
+
+### 5.5 Boundary recording workflow
+
+1. Farmer chooses **Create Field**.
+2. App displays the map and requests a fresh location fix.
+3. Farmer names the field and optionally selects its crop.
+4. Farmer walks the field perimeter with the phone/receiver.
+5. App collects location samples according to time, distance and quality settings.
+6. App shows the live path, uncertainty and number of accepted/rejected samples.
+7. Farmer closes the polygon or taps **Finish Boundary**.
+8. App checks geometry and highlights possible errors.
+9. Farmer edits vertices if necessary and confirms the boundary.
+10. App calculates area/perimeter and saves a versioned field boundary.
+
+### 5.6 Boundary sampling and filtering algorithm
+
+Keep raw observations immutable. Produce a separate filtered path for display and a reviewed geometry for the saved boundary.
+
+Suggested processing sequence:
+
+```text
+Raw GPS fixes
+  -> reject invalid coordinates and stale fixes
+  -> reject impossible speed/jump outliers
+  -> apply accuracy-aware quality gate
+  -> optional short-window median filter
+  -> optional Kalman filter for display/trajectory estimation
+  -> distance-based vertex thinning (preserve corners)
+  -> construct polygon
+  -> validate polygon
+  -> farmer review and confirmation
+```
+
+Important rules:
+
+- Do not smooth away genuine field corners.
+- Do not use a long smoothing window that causes boundary lag.
+- Do not accept a large GPS jump just because it creates a smooth line.
+- Preserve source timestamps and quality values for every point.
+- Make the filtering parameters configurable and test them on real devices.
+
+### 5.7 Geometry validation
+
+Before saving, check:
+
+- at least three distinct vertices;
+- polygon is closed;
+- no invalid latitude/longitude values;
+- no self-intersection;
+- no duplicate consecutive vertices;
+- no implausible jump between adjacent samples;
+- polygon area is greater than zero;
+- field area is within configurable plausibility limits;
+- all points have source and quality metadata.
+
+Use PostGIS `ST_IsValid` and `ST_IsValidReason` for validation. Do not automatically replace a farmer's boundary with `ST_MakeValid` without showing the proposed correction and obtaining confirmation.
+
+Store coordinates in WGS84 (EPSG:4326). Use PostGIS geography calculations for geodesic area in square metres/hectares, or transform to a suitable local projected CRS for operations that require planar distances. Never calculate field area directly from latitude/longitude degree units.
+
+### 5.8 Field editing and map interactions
+
+- Drag/add/delete polygon vertices.
+- Undo/redo edits.
+- Show field area, perimeter and boundary version.
+- Show current GPS uncertainty.
+- Let farmer compare satellite and street layers where available.
+- Prevent accidental map pan from moving a polygon vertex unless edit mode is enabled.
+- Save drafts locally before cloud synchronization.
+- Keep previous boundary versions for audit and recovery.
+
+### 5.9 Offline mapping
+
+- Cache saved field geometries and farm metadata in SQLite.
+- Support MapLibre offline regions only with a tile source whose licence permits downloads.
+- Let a farmer select a field and a surrounding buffer for an offline map package.
+- Display download size, zoom levels and completion state.
+- Verify the offline region exists before marking it available.
+- If tiles cannot be downloaded due to provider terms, retain field geometry and show a basic offline field outline rather than violating the provider's terms.
+
+## 6. Farmer accounts, registration and access control
+
+### 6.1 Registration workflow
+
+1. Farmer enters mobile number.
+2. Supabase Auth sends OTP.
+3. Farmer verifies OTP.
+4. Farmer enters name, preferred language, state, district and village.
+5. Farmer creates the first farm.
+6. Farmer adds one or more fields.
+7. Optional: farmer pairs AAPLIO hardware later.
+
+Collect only necessary profile information. Do not require identity documents unless a defined legal or operational need exists.
+
+### 6.2 Roles
+
+- `farmer`: access to own farms, fields, scans and reports.
+- `agronomist`: review agricultural content and recommendations.
+- `technician`: device setup and calibration records.
+- `content_reviewer`: review pesticide labels and source data.
+- `super_admin`: manage users, roles, data publication and system settings.
+
+### 6.3 Security requirements
+
+- Verify Supabase JWTs in FastAPI.
+- Enforce farmer ownership on every farm/field/session endpoint.
+- Enable PostgreSQL Row Level Security for user-owned records.
+- Never put the Supabase service-role key in the mobile app.
+- Keep secrets in server environment variables/secrets manager.
+- Rate-limit OTP, scanning lookup and login-related endpoints.
+- Maintain audit logs for admin edits and regulatory data publication.
+- Use least-privilege access for admin roles.
+
+## 7. Chemical QR/barcode recognition
+
+### 7.1 Scanner behaviour
+
+Use ML Kit Barcode Scanning to decode supported formats (QR, EAN, UPC, Code 128 and other supported formats). Restrict scanner formats to the formats expected for pesticide packages where practical.
+
+The scanner returns a raw payload. It does not, by itself, verify the product or prove that the package is genuine.
+
+### 7.2 Recognition pipeline
+
+```text
+Camera capture
+  -> barcode/QR decode
+  -> store original raw payload and format
+  -> identify payload type (GTIN, product code, URL, custom payload)
+  -> parse product and batch fields where present
+  -> query AAPLIO product registry
+  -> validate identifier, registration, formulation and dates
+  -> query trusted verification source if integration exists
+  -> display result with evidence and confidence state
+```
+
+### 7.3 Verification states
+
+- `decoded_only`: code was read, product not matched.
+- `catalogue_match`: payload matches a product record.
+- `batch_recorded`: batch and date fields are available.
+- `manufacturer_verified`: trusted manufacturer verification succeeded.
+- `unverified`: no trusted verification path exists.
+- `expired`: product/batch expiry is past, subject to label/regulatory interpretation.
+- `restricted_or_suspended`: matching official restriction record exists.
+- `rejected`: invalid or conflicting product details.
+
+Never call a product authentic solely because a QR code is readable or matches a static catalogue entry. QR codes can be copied.
+
+### 7.4 Manual fallback
+
+If scanning fails:
+
+- allow product name search;
+- allow registration-number search;
+- allow manual batch/expiry entry;
+- allow label photograph upload;
+- mark all manually entered details as unverified until reviewed.
+
+OCR may assist data extraction but must not silently publish or approve product records.
+
+## 8. Pesticide/product database and data governance
+
+### 8.1 Source hierarchy
+
+Use the following order of authority:
+
+1. Current official CIB&RC/PPQS registration records and approved product labels/leaflets.
+2. Official Government of India IPMS information where accessible and applicable.
+3. Official regulatory notifications for bans, suspensions, amendments and restrictions.
+4. ICAR/NCIPM and relevant agricultural university guidance for IPM, pest thresholds and crop advisory context.
+5. Manufacturer sources for product identifiers and batch verification, where an authenticated service exists.
+
+Do not assume that every source provides a public API or bulk-download permission. Do not build production logic on unapproved scraping. The initial database should be a curated dataset reviewed by an agronomist/content reviewer.
+
+### 8.2 Product identity versus approved use
+
+Keep product identity separate from crop/pest approved-use records. One product can have multiple approved uses, each with different directions and restrictions.
+
+Required entities:
+
+- product;
+- formulation;
+- active ingredient(s) and concentration;
+- manufacturer/marketer;
+- registration number;
+- barcode/GTIN/unique item identifier;
+- batch/lot;
+- manufacturing and expiry dates;
+- approved crop;
+- target pest/disease/weed;
+- dose and dose unit;
+- dose basis (per hectare, per 100 L water, per tank, etc.);
+- water volume/application rate where specified;
+- application method and timing;
+- crop stage/number of applications where specified;
+- PHI and REI where specified;
+- PPE and safety warnings;
+- environmental restrictions;
+- source document, page, revision and effective date;
+- reviewer, review date and publication state.
+
+### 8.3 Data import and approval workflow
+
+1. Admin imports an official source document or structured data.
+2. Extraction process proposes candidate product and approved-use records.
+3. Reviewer checks every field against the source label/document.
+4. Conflicting or missing data is flagged; no default dosage is invented.
+5. Reviewer approves a version.
+6. Approved record becomes available to the validation engine.
+7. New regulatory source creates a new version; prior versions remain auditable.
+8. Superseded or restricted records are marked inactive with an effective date and reason.
+
+### 8.4 Data completeness policy
+
+Do not advertise the dataset as containing “all existing chemicals” until coverage has been measured and independently audited. Show the record's source, last-verified date and completeness status. A missing product must return `not_in_catalogue`, not a guessed match.
+
+## 9. Crop–pest–product validation engine
+
+### 9.1 Inputs
+
+- farmer and field;
+- crop and variety where relevant;
+- crop growth stage;
+- observed pest/disease/weed;
+- observation date and severity;
+- product ID and exact formulation;
+- application method;
+- proposed application date;
+- location/context where product restrictions depend on it.
+
+### 9.2 Deterministic validation sequence
+
+```text
+Validate product identity and formulation
+  -> check registration/current status
+  -> check product expiry and batch data
+  -> find exact approved-use record
+  -> match crop
+  -> match target pest/disease/weed
+  -> check application method and conditions
+  -> check PHI, REI, PPE and restrictions
+  -> return label instructions and source reference
+```
+
+Possible outcomes:
+
+- `approved_use_match`: exact reviewed product/formulation/crop/target match.
+- `product_registered_use_not_found`: product exists but exact use is not in the verified database.
+- `crop_mismatch`: crop is not an approved use in the verified record.
+- `target_mismatch`: target pest/disease/weed is not approved for that product/use.
+- `formulation_mismatch`: scanned product does not match the approved formulation.
+- `expired_or_restricted`: expiry or applicable regulatory restriction detected.
+- `insufficient_data`: required label or source data is missing.
+
+Only `approved_use_match` can proceed to a label-based calculation, and even then the app must show the source and conditions. The system is decision support, not a replacement for the product label or qualified agricultural advice.
+
+## 10. Mixing and treatment-cost calculator
+
+### 10.1 Dose calculation
+
+Preserve the label's original basis and units. Do not convert a per-hectare dose into a per-100-litre dose unless the label and application plan provide enough information for a valid conversion.
+
+For a verified per-hectare dose:
+
+```text
+required_product_quantity = label_dose_per_hectare * planned_area_hectares
+```
+
+For a verified concentration/per-water-volume label, use the exact label basis and planned spray volume. Keep commercial formulation quantity separate from active-ingredient concentration.
+
+### 10.2 Calculator safeguards
+
+- Reject unverified or ambiguous dose units.
+- Show the source label value before the calculated result.
+- Show area, water volume, tank capacity and number of tank fills.
+- Apply only label-authorised rounding.
+- Do not combine products unless an official label or qualified reviewed rule explicitly supports the tank mix.
+- Display PPE, PHI, REI and label warnings before the farmer proceeds.
+- Save the calculation with the label version used.
+
+### 10.3 “Profitable crop–chemical combinations” feature
+
+Do not rank chemicals by claimed profitability alone. Build a treatment decision-support feature:
+
+1. Identify crop and observed target.
+2. Check pest incidence against a documented economic threshold where one exists.
+3. Show non-chemical/IPM options first where appropriate.
+4. List only products with an exact approved-use match.
+5. Estimate treatment cost from verified dose, field area, product price and labour/input cost entered by the farmer.
+6. Estimate potential loss avoided only when an agronomically supported model or user-provided evidence exists.
+7. Show assumptions and uncertainty.
+
+Formula for an indicative assessment:
+
+```text
+estimated_net_benefit = estimated_crop_loss_avoided - total_treatment_cost
+```
+
+Do not present this as guaranteed profit. If loss-avoided data is unavailable, show treatment cost only and label the economic estimate as unavailable.
+
+## 11. Offline-first data and synchronization
+
+### 11.1 Local-first behaviour
+
+The app must:
+
+- load the farmer's saved farms and fields from SQLite;
+- allow boundary drafts and edits offline;
+- save QR scan events locally;
+- cache previously downloaded product and approved-use records with their version/date;
+- queue create/update operations until online;
+- clearly mark records as `local_pending`, `synced` or `sync_failed`.
+
+### 11.2 Synchronization rules
+
+- Give every local object a UUID.
+- Give every mutation an idempotency key.
+- Keep `created_at`, `updated_at`, `device_id` and `sync_state`.
+- Server validates permissions and versions before accepting changes.
+- Use optimistic concurrency (`version` or `updated_at`) for conflicting edits.
+- Never silently overwrite two different field-boundary edits.
+- For conflicts, preserve both versions and ask the farmer/admin to select or merge.
+- Server responses must acknowledge accepted, rejected and conflicting records individually.
+
+### 11.3 Data freshness
+
+Show the last synchronization time. Mark cached pesticide records with their label version and verification date. Do not present stale regulatory data as current. If an offline farmer attempts a high-risk action with stale or unverified information, block the recommendation/calculation and explain that online verification is required.
+
+## 12. Hardware integration interface (later phase)
+
+The first software release must support simulated sensor data. Later, connect one ESP32 controller through BLE and optionally MQTT via the phone/network gateway.
+
+### 12.1 Device pairing
+
+- Device has a unique ID and pairing credential.
+- Farmer scans device QR or selects it over BLE.
+- Backend links device to a farmer/farm with permission checks.
+- App downloads the approved sprayer configuration.
+- Device confirms the configuration version.
+
+### 12.2 Telemetry envelope
+
+Every sensor event should contain:
+
+```json
+{
+  "device_id": "AAPLIO-DEVICE-001",
+  "boot_id": "unique-boot-id",
+  "sequence": 10425,
+  "event_id": "uuid",
+  "event_time_utc": "2026-11-30T04:30:15.250Z",
+  "sensor_type": "pressure",
+  "value": 4.82,
+  "unit": "bar",
+  "quality": "valid",
+  "calibration_id": "CAL-PRESS-001",
+  "firmware_version": "0.1.0"
+}
+```
+
+Use device event time and sequence numbers. MQTT QoS 1 may deliver duplicates; the backend must be idempotent and deduplicate by event ID/device/sequence.
+
+### 12.3 Future spray-session record
+
+A spray session should link:
+
+- farmer, farm and field;
+- crop cycle and target observation;
+- verified pesticide product/formulation/batch;
+- label version and mixing calculation;
+- device and sprayer profile;
+- timestamped flow, pressure, tank, nozzle and position observations;
+- estimated application rate and mapped track;
+- warnings, faults and operator confirmations.
+
+GPS track and flow data can estimate geographical application coverage; they do not prove droplet deposition on the crop. Deposition needs separate field validation.
+
+## 13. API design (initial contract)
+
+Use versioned REST endpoints under `/api/v1`.
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| POST | `/auth/profile` | Create/update farmer profile after auth |
+| GET/POST | `/farms` | List/create farms |
+| GET/POST | `/farms/{farm_id}/fields` | List/create fields |
+| GET/PATCH | `/fields/{field_id}` | Read/update field metadata |
+| POST | `/fields/{field_id}/boundaries` | Create new boundary version |
+| GET | `/fields/{field_id}/boundaries` | Retrieve boundary history |
+| POST | `/products/resolve-code` | Resolve scanned raw barcode/QR payload |
+| GET | `/products/{product_id}` | Retrieve product record and verification state |
+| GET | `/products/{product_id}/approved-uses` | Retrieve reviewed approved uses |
+| POST | `/recommendations/validate` | Validate crop–target–product combination |
+| POST | `/calculations/mixing` | Calculate from an approved label record |
+| POST | `/sync/batch` | Upload offline mutations idempotently |
+| GET | `/sync/changes` | Download changes since cursor/version |
+| POST | `/devices/pair` | Pair device (later) |
+| POST | `/telemetry/batch` | Ingest telemetry (later) |
+
+All endpoints must enforce authentication, role permissions, ownership checks, input validation and rate limits as appropriate.
+
+## 14. Suggested database schema
+
+Use UUID primary keys. Include `created_at`, `updated_at`, `created_by` and version fields where applicable.
+
+### User and farm domain
+
+- `profiles(id, auth_user_id, full_name, mobile, preferred_language, state, district, village)`
+- `farms(id, owner_id, name, village, district, state, location)`
+- `fields(id, farm_id, name, area_hectares, perimeter_m, current_boundary_version)`
+- `field_boundaries(id, field_id, version, geom, source, quality_summary, captured_at, created_by)`
+- `field_boundary_points(id, boundary_id, sequence, point_geom, accuracy_m, observed_at, source)`
+- `crop_cycles(id, field_id, crop_id, variety, sowing_date, growth_stage, status)`
+- `pest_observations(id, crop_cycle_id, target_id, observed_at, severity, notes, media_path)`
+
+### Product and regulatory domain
+
+- `manufacturers(id, name, official_domain, verification_method)`
+- `pesticide_products(id, name, formulation_id, registration_no, manufacturer_id, status)`
+- `formulations(id, code, description)`
+- `active_ingredients(id, name)`
+- `product_ingredients(product_id, ingredient_id, concentration, concentration_unit)`
+- `product_identifiers(id, product_id, identifier_type, identifier_value, source)`
+- `product_batches(id, product_id, batch_no, manufacture_date, expiry_date, verification_state)`
+- `crops(id, common_name, scientific_name)`
+- `targets(id, common_name, scientific_name, target_type)`
+- `approved_uses(id, product_id, formulation_id, crop_id, target_id, method, status)`
+- `application_directions(id, approved_use_id, dose_value, dose_unit, dose_basis, water_volume, water_volume_unit, application_notes)`
+- `safety_directions(id, approved_use_id, phi_days, rei_hours, ppe_text, restrictions)`
+- `regulatory_sources(id, title, source_url, document_hash, revision, effective_date, retrieved_at)`
+- `approved_use_sources(approved_use_id, source_id, page_reference)`
+- `content_reviews(id, entity_type, entity_id, reviewer_id, decision, notes, reviewed_at)`
+
+### Scanning, recommendations and audit
+
+- `scans(id, farmer_id, raw_payload, barcode_format, scanned_at, resolution_state, product_id, batch_id)`
+- `recommendations(id, farmer_id, field_id, crop_cycle_id, target_id, product_id, result_code, source_version, created_at)`
+- `mixing_calculations(id, recommendation_id, label_version, area_ha, water_volume_l, product_quantity, quantity_unit, assumptions_json)`
+- `audit_events(id, actor_id, action, entity_type, entity_id, before_json, after_json, created_at)`
+
+### Future hardware domain
+
+- `devices(id, device_uid, owner_id, firmware_version, status)`
+- `sprayer_profiles(id, device_id, tank_capacity_l, nozzle_config_json, calibration_json, version)`
+- `spray_sessions(id, farmer_id, field_id, device_id, product_batch_id, started_at, ended_at, status)`
+- `telemetry_events(id, device_id, session_id, event_id, sequence, event_time, sensor_type, value, unit, quality, payload_json)`
+
+Add foreign keys, indexes and RLS policies. Use PostGIS spatial indexes (GiST) on field geometry and relevant location columns.
+
+## 15. Performance and user experience requirements
+
+- Map screen must show a cached/default map frame without waiting for cloud APIs.
+- Load farmer-owned saved fields from local storage first.
+- Paginate history and product search results.
+- Use indexed product identifiers and normalized search columns.
+- Debounce map search and autocomplete requests.
+- Keep raw GPS capture independent from UI rendering frequency.
+- Avoid sending every sensor sample to the cloud; aggregate or batch telemetry appropriately.
+- Show progress and retry actions for downloads, scans and synchronization.
+- Provide Telugu and English initially; keep all interface strings localizable.
+- Use accessible text sizes, high-contrast status indicators and clear offline states.
+
+## 16. Testing and acceptance criteria
+
+### 16.1 Field mapping tests
+
+- Map loads with network and from cache.
+- Existing farmer fields appear before cloud refresh.
+- Boundary can be created, edited, saved and reopened.
+- Invalid/self-intersecting polygons are rejected with a useful explanation.
+- Area calculations are compared against an independent GIS reference.
+- Raw fixes, accuracy and timestamps are retained.
+- Poor/stale fixes are visibly flagged.
+- Two-metre movement is tested against a surveyed reference; phone-only results must not be labelled guaranteed.
+- RTK mode is tested separately against control points before claiming centimetre-level performance.
+
+### 16.2 Product and regulatory tests
+
+- Supported QR and barcode formats decode correctly.
+- Unknown or malformed payload does not create a verified product.
+- Duplicate/copyable codes are not treated as proof of authenticity.
+- Product/formulation/crop/target exact-match rules are tested.
+- Missing label data blocks dosage calculation.
+- Expired/restricted records produce the correct state.
+- Every result links to source document/version and reviewer.
+
+### 16.3 Account and security tests
+
+- OTP registration and login.
+- Expired session and token refresh.
+- Farmer A cannot read or update Farmer B's farms, fields or reports.
+- Admin-only actions are unavailable to farmers.
+- Service-role secrets are never included in the mobile build.
+- Audit history is written for regulatory content changes.
+
+### 16.4 Offline and synchronization tests
+
+- Create/edit a field while offline.
+- Restart the app before synchronization.
+- Reconnect and upload pending changes.
+- Retry the same request without creating duplicates.
+- Handle conflicting boundary edits without silent overwrite.
+- Show records that failed to sync and permit retry.
+
+### 16.5 Initial measurable acceptance targets
+
+These are engineering targets to validate, not claims of achieved performance:
+
+| Feature | Initial acceptance target |
+|---|---|
+| Cached map screen | Usable map/field view without waiting for cloud refresh |
+| Field save/reopen | Geometry and version persist without coordinate changes from serialization |
+| Polygon validation | All known invalid test polygons rejected or sent to review |
+| GPS quality display | Accuracy, timestamp and source shown for every captured fix |
+| Product lookup | Exact identifier lookup returns correct catalogue match or explicit not-found |
+| Dosage calculation | Unit-tested against reviewed label examples; no calculation from unverified data |
+| Offline sync | No lost accepted local mutations in repeated disconnect/reconnect tests |
+| Access control | Cross-farmer data access tests all fail as expected |
+
+Do not publish a numerical GPS accuracy claim until field trials establish it across phone models, open sky, tree cover and other relevant conditions.
+
+## 17. Development milestones
+
+### Milestone 1 — Map-first Flutter MVP
+
+- Create Flutter project and navigation.
+- Integrate MapLibre and selected legal tile provider.
+- Display current location and accuracy circle.
+- Load/save local farm and field records.
+- Draw/edit field polygon.
+- Store raw GPS observations and calculate area.
+
+**Exit criterion:** farmer can create, save, reopen and edit a field boundary.
+
+### Milestone 2 — Backend, farmer accounts and PostGIS
+
+- Set up Supabase Auth.
+- Create PostgreSQL/PostGIS schema.
+- Implement FastAPI authentication and farm/field APIs.
+- Add ownership rules, RLS and audit logs.
+- Sync local field records.
+
+**Exit criterion:** multiple test farmers can securely manage their own farms and fields.
+
+### Milestone 3 — Offline mapping and location quality
+
+- Add offline-region support subject to tile-provider licence.
+- Add GPS quality filtering and raw/filtered track separation.
+- Add polygon validation and boundary version history.
+- Run surveyed field tests on several Android phones.
+
+**Exit criterion:** field mapping works offline and reports positioning quality honestly.
+
+### Milestone 4 — Product catalogue and scanner
+
+- Integrate ML Kit.
+- Build product identifier parser.
+- Create product/manufacturer/formulation/batch schema.
+- Import a small verified pesticide dataset.
+- Build admin review and source-version workflow.
+
+**Exit criterion:** scanned product is resolved or explicitly marked unverified/not found.
+
+### Milestone 5 — Crop–pest validation and mixing calculator
+
+- Add crops and target catalogues.
+- Import reviewed approved-use and label records.
+- Implement deterministic matching and validation outcomes.
+- Implement unit-safe mixing calculations.
+- Add IPM and treatment-cost assessment.
+
+**Exit criterion:** only reviewed exact approved-use records can generate label-based calculations.
+
+### Milestone 6 — Hardware-ready software
+
+- Add device registry and pairing screens.
+- Implement BLE protocol interface and simulated sensor feed.
+- Add spray-session records and telemetry APIs.
+- Test reconnect, duplicate messages and offline buffering.
+
+**Exit criterion:** simulated ESP32 data appears in the app and is stored without duplication.
+
+## 18. Repository structure
+
+```text
+aaplio/
+├── mobile/
+│   └── flutter_app/
+│       ├── lib/
+│       │   ├── core/              # config, networking, errors, utilities
+│       │   ├── features/
+│       │   │   ├── auth/
+│       │   │   ├── map/           # map, location, boundary editor
+│       │   │   ├── farms/
+│       │   │   ├── crops/
+│       │   │   ├── scanner/
+│       │   │   ├── products/
+│       │   │   ├── validation/
+│       │   │   ├── calculator/
+│       │   │   ├── sync/
+│       │   │   └── devices/
+│       │   ├── data/              # repositories, API and SQLite
+│       │   └── main.dart
+│       └── test/
+├── backend/
+│   ├── app/
+│   │   ├── api/v1/
+│   │   ├── modules/
+│   │   ├── models/
+│   │   ├── schemas/
+│   │   ├── services/
+│   │   ├── security/
+│   │   └── main.py
+│   ├── migrations/
+│   └── tests/
+├── admin_portal/
+├── data/
+│   ├── imports/
+│   ├── reviewed/
+│   └── source_register/
+├── docs/
+│   ├── api.md
+│   ├── database.md
+│   ├── gis.md
+│   ├── regulatory_data.md
+│   └── sync_protocol.md
+└── README.md
+```
+
+## 19. Environment configuration
+
+Keep secrets out of source control. Provide `.env.example` with placeholders only.
+
+Backend settings:
+
+```env
+APP_ENV=development
+DATABASE_URL=
+SUPABASE_URL=
+SUPABASE_JWT_AUDIENCE=authenticated
+SUPABASE_SERVICE_ROLE_KEY=
+OBJECT_STORAGE_BUCKET=
+MQTT_URL=
+```
+
+Mobile app settings should contain only public configuration such as API base URL and public Supabase key. Do not embed service-role credentials, database passwords or private tile-provider secrets in the mobile binary.
+
+## 20. External references
+
+Use these as implementation and data-source references. Verify each source's current terms and data availability before production use.
+
+### Mapping and location
+
+- [MapLibre Flutter documentation](https://maplibre.org/flutter-maplibre/docs/)
+- [MapLibre Flutter offline and cache documentation](https://maplibre.org/flutter-maplibre/docs/offline/)
+- [Android location: retrieve current location](https://developer.android.com/develop/sensors-and-location/location/retrieve-current)
+- [PostGIS ST_IsValid](https://postgis.net/docs/ST_IsValid.html)
+- [PostGIS geometry validity and management](https://www.postgis.net/docs/using_postgis_dbmanagement.html)
+- [Survey of India CORS](https://cors.surveyofindia.gov.in/)
+
+### Authentication and scanning
+
+- [Supabase Flutter quickstart](https://supabase.com/docs/guides/getting-started/quickstarts/flutter)
+- [Supabase authentication architecture](https://supabase.com/docs/guides/auth/architecture)
+- [Google ML Kit barcode scanning for Android](https://developers.google.com/ml-kit/vision/barcode-scanning/android)
+
+### Indian pesticide and agricultural information
+
+- [Integrated Pesticide Management System (IPMS)](https://ipms.gov.in/)
+- [Directorate of Plant Protection, Quarantine & Storage (PPQS)](https://ppqs.gov.in/)
+- [ICAR](https://icar.gov.in/)
+- [National Pest Surveillance System (NPSS)](https://npss.dac.gov.in/)
+
+---
+
+## Final implementation rule
+
+**Build the map module first.** The first demonstrable release is complete only when a farmer can open the map, see the current position and saved fields, record a boundary, inspect location quality, calculate field area, edit the polygon, save it offline and reopen it accurately. Only after that should product scanning and crop–pest–pesticide validation become the next development priority.
