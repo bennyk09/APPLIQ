@@ -3,7 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AgroMix AI &middot; Edge Dosage &amp; QR Console</title>
+  <title>AgroMix AI &middot; Satellite Field &amp; QR Console</title>
+  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
   <style>
     :root {
       --bg: #f3f6f4; --card: #ffffff; --ink: #111827; --muted: #6b7280; --line: #e2e8f0;
@@ -18,7 +20,7 @@
       line-height: 1.45;
       padding: 16px;
     }
-    .shell { max-width: 960px; margin: 0 auto; }
+    .shell { max-width: 1080px; margin: 0 auto; }
 
     /* Top Navbar */
     .nav {
@@ -56,8 +58,8 @@
     }
 
     /* Main Split Workspace */
-    .workspace { display: grid; grid-template-columns: 1fr 1.15fr; gap: 16px; margin-bottom: 16px; }
-    @media(max-width:740px) { .workspace { grid-template-columns: 1fr; } .kpis { grid-template-columns: 1fr; } }
+    .workspace { display: grid; grid-template-columns: 1.15fr 1fr; gap: 16px; margin-bottom: 16px; }
+    @media(max-width:860px) { .workspace { grid-template-columns: 1fr; } .kpis { grid-template-columns: 1fr; } }
     .box {
       background: var(--card); border: 1px solid var(--line); border-radius: 14px;
       padding: 20px; box-shadow: 0 1px 3px rgba(0,0,0,.04);
@@ -72,13 +74,83 @@
       display: flex; justify-content: space-between; font-size: 13px;
       font-weight: 600; margin-bottom: 6px; color: #374151;
     }
-    select, input[type=number] {
+    select {
       width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 9px;
       font-size: 14px; background: #fff; color: var(--ink); outline: none; transition: border .15s;
     }
-    select:focus, input[type=number]:focus {
-      border-color: var(--brand); box-shadow: 0 0 0 3px rgba(21,128,61,.12);
+    select:focus { border-color: var(--brand); box-shadow: 0 0 0 3px rgba(21,128,61,.12); }
+
+    /* Embedded Map Field Selector */
+    .map-card {
+      position: relative;
+      width: 100%;
+      height: 330px;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1.5px solid #cbd5e1;
+      background: #e2e8f0;
     }
+    #map { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+    .map-controls {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      width: 260px;
+      max-width: calc(100% - 60px);
+    }
+    .search-wrapper { position: relative; width: 100%; }
+    #search-input {
+      width: 100%; padding: 8px 30px 8px 11px; border: 1px solid #cbd5e1; border-radius: 8px;
+      font-size: 13px; background: #fff; box-shadow: 0 2px 8px rgba(0,0,0,.18); outline: none;
+    }
+    #search-input:focus { border-color: var(--brand); }
+    #clear-btn {
+      position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
+      background: none; border: none; font-size: 15px; color: #666; cursor: pointer; display: none;
+    }
+    #results-list {
+      list-style: none; margin-top: 4px; background: #fff; border-radius: 8px;
+      box-shadow: 0 4px 12px rgba(0,0,0,.25); max-height: 190px; overflow-y: auto; display: none;
+    }
+    #results-list li { padding: 8px 11px; cursor: pointer; border-bottom: 1px solid #f0f0f0; font-size: 12px; }
+    #results-list li:last-child { border-bottom: none; }
+    #results-list li:hover { background: #f3f4f6; }
+    .place-name { font-weight: 600; color: #111827; display: block; }
+    .place-details { font-size: 11px; color: #6b7280; display: block; margin-top: 2px; }
+
+    .map-btn-bar {
+      position: absolute;
+      bottom: 10px;
+      left: 10px;
+      right: 10px;
+      z-index: 10;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      justify-content: space-between;
+      align-items: center;
+      pointer-events: none;
+    }
+    .map-btn-group { display: flex; gap: 6px; pointer-events: auto; }
+    .map-pill-btn {
+      background: rgba(255,255,255,.95); border: 1px solid #cbd5e1; border-radius: 7px;
+      padding: 6px 10px; font-size: 12px; font-weight: 700; color: #1f2937;
+      cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,.18);
+    }
+    .map-pill-btn:hover { background: #f8fafc; border-color: var(--brand); }
+    .map-pill-btn.danger { color: var(--err); }
+
+    .acre-summary {
+      margin-top: 8px; padding: 9px 12px; border-radius: 9px; background: var(--brand-lt);
+      border: 1px solid #86efac; display: flex; justify-content: space-between; align-items: center;
+      font-size: 13px; color: var(--brand-dk);
+    }
+    .acre-summary strong { font-size: 15px; font-weight: 800; }
 
     /* QR Scanner Box */
     .qr-box { border: 1px solid #cbd5e1; border-radius: 10px; padding: 10px; background: #f8fafc; margin-bottom: 8px; }
@@ -92,15 +164,6 @@
     .qr-status.ok { color: var(--brand-dk); }
     .qr-status.err { color: var(--err); }
 
-    .slider-row { display: flex; gap: 10px; align-items: center; }
-    input[type=range] { flex: 1; accent-color: var(--brand); cursor: pointer; }
-    .presets { display: flex; gap: 6px; margin-top: 8px; }
-    .presets button {
-      flex: 1; padding: 5px 0; font-size: 12px; font-weight: 600; border: 1px solid var(--line);
-      background: #f8fafc; color: #475569; border-radius: 6px; cursor: pointer;
-    }
-    .presets button:hover { border-color: var(--brand); color: var(--brand); }
-
     .btn-run {
       width: 100%; padding: 12px; border: none; border-radius: 10px; background: var(--brand);
       color: #fff; font-size: 14px; font-weight: 700; cursor: pointer; margin-top: 4px; transition: background .15s;
@@ -109,7 +172,7 @@
 
     /* Output Panel */
     .empty-state {
-      height: 100%; min-height: 220px; display: flex; flex-direction: column; justify-content: center;
+      height: 100%; min-height: 300px; display: flex; flex-direction: column; justify-content: center;
       align-items: center; text-align: center; color: var(--muted); border: 1.5px dashed #cbd5e1;
       border-radius: 10px; padding: 20px;
     }
@@ -158,7 +221,7 @@
         <div class="logo">AI</div>
         <div>
           <h1>AgroMix Edge Console</h1>
-          <p>Client-Side Dosage Model &middot; QR Bottle Scanner</p>
+          <p>Satellite Field Boundary Measurement &middot; QR Bottle Scanner</p>
         </div>
       </div>
       <div id="ledPill" class="pill"><span class="dot"></span><span id="ledTxt">Alert Standby</span></div>
@@ -167,13 +230,52 @@
     <div class="kpis">
       <div class="kpi"><small>Total Evaluations</small><strong id="kTotal">0</strong></div>
       <div class="kpi"><small>Incompatible Flags</small><strong id="kAlert" style="color:var(--err)">0</strong></div>
-      <div class="kpi"><small>Engine Mode</small><strong id="kHeap">Browser JS</strong></div>
+      <div class="kpi"><small>Measured Field Area</small><strong id="kAcres" style="color:var(--brand)">0.00 ac</strong></div>
     </div>
 
     <div class="workspace">
       <div class="box">
-        <div class="box-title">1. Field &amp; Chemical Inputs</div>
+        <div class="box-title">1. Trace Field on Map &amp; Scan Chemical</div>
         <form id="aiForm">
+
+          <div class="field">
+            <label>
+              <span>Field Boundary (Click corners on map)</span>
+              <span id="ptCount" style="color:var(--brand)">0 points</span>
+            </label>
+            <div class="map-card">
+              <div class="map-controls">
+                <div class="search-wrapper">
+                  <input type="text" id="search-input" placeholder="Search city, address, landmark..." autocomplete="off" />
+                  <button type="button" id="clear-btn" title="Clear search">&times;</button>
+                  <ul id="results-list"></ul>
+                </div>
+              </div>
+
+              <div id="map"
+                   data-lng="{{ lng | default(80.6480) }}"
+                   data-lat="{{ lat | default(16.5062) }}"
+                   data-zoom="{{ zoom | default(15) }}">
+              </div>
+
+              <div class="map-btn-bar">
+                <div class="map-btn-group">
+                  <button type="button" class="map-pill-btn" id="style-toggle">Switch to Street Map</button>
+                </div>
+                <div class="map-btn-group">
+                  <button type="button" class="map-pill-btn" onclick="undoPoint()">Undo Point</button>
+                  <button type="button" class="map-pill-btn danger" onclick="clearField()">Clear Field</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="acre-summary">
+              <span id="areaHint">Tap at least 3 corners on the satellite map to calculate acreage</span>
+              <strong id="acreDisplay">0.00 ac</strong>
+            </div>
+            <input type="hidden" id="acres" value="0" />
+          </div>
+
           <div class="field">
             <label>Target Crop</label>
             <select id="crop" required>
@@ -208,20 +310,6 @@
             </select>
           </div>
 
-          <div class="field">
-            <label><span>Field Area (Acres)</span><span id="acreLbl" style="color:var(--brand)">2.5 ac</span></label>
-            <div class="slider-row">
-              <input type="range" id="acreRange" min="1" max="10" step="0.1" value="2.5" />
-              <input type="number" id="acres" min="0.5" max="10" step="0.1" value="2.5" style="width:84px" required />
-            </div>
-            <div class="presets">
-              <button type="button" onclick="setAc(1)">1 ac</button>
-              <button type="button" onclick="setAc(2.5)">2.5 ac</button>
-              <button type="button" onclick="setAc(5)">5 ac</button>
-              <button type="button" onclick="setAc(10)">10 ac</button>
-            </div>
-          </div>
-
           <button type="submit" class="btn-run" id="subBtn">Calculate Mixing &amp; Compatibility</button>
         </form>
       </div>
@@ -229,8 +317,8 @@
       <div class="box">
         <div class="box-title">2. Model Prediction</div>
         <div id="emptyMsg" class="empty-state">
-          <strong style="color:#374151;margin-bottom:4px">Awaiting Input Parameters</strong>
-          <span style="font-size:13px">Select a crop, scan or choose a pesticide, and enter acreage on the left to compute dosage and compatibility.</span>
+          <strong style="color:#374151;margin-bottom:4px">Awaiting Field Boundary &amp; Inputs</strong>
+          <span style="font-size:13px">Trace your field boundary on the satellite map (3+ points), choose a crop, and scan/select a pesticide to compute exact dosage.</span>
         </div>
 
         <div id="outPanel" style="display:none">
@@ -272,7 +360,7 @@
         <table>
           <thead>
             <tr>
-              <th>Time</th><th>Crop</th><th>Pesticide</th><th>Acres</th><th>Match</th><th>Conc (ml)</th><th>Water (L)</th><th>Result</th>
+              <th>Time</th><th>Crop</th><th>Pesticide</th><th>Field (Acres)</th><th>Match</th><th>Conc (ml)</th><th>Water (L)</th><th>Result</th>
             </tr>
           </thead>
           <tbody id="logBody">
@@ -286,6 +374,262 @@
   <canvas id="cv" style="display:none"></canvas>
 
   <script>
+    // =========================================================
+    // 1. SATELLITE MAP & FIELD POLYGON ACREAGE CALCULATOR
+    // =========================================================
+    const mapElement = document.getElementById('map');
+    const initialLng = parseFloat(mapElement.dataset.lng) || 80.6480;
+    const initialLat = parseFloat(mapElement.dataset.lat) || 16.5062;
+    const initialZoom = parseFloat(mapElement.dataset.zoom) || 15;
+
+    const satelliteStyle = {
+      version: 8,
+      sources: {
+        "esri-satellite": {
+          type: "raster",
+          tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"],
+          tileSize: 256,
+          attribution: "Tiles &copy; Esri"
+        }
+      },
+      layers: [{ id: "satellite-layer", type: "raster", source: "esri-satellite", minzoom: 0, maxzoom: 19 }]
+    };
+
+    const streetStyle = "https://tiles.openfreemap.org/styles/liberty";
+    let isSatellite = true;
+
+    const map = new maplibregl.Map({
+      container: 'map',
+      style: satelliteStyle,
+      center: [initialLng, initialLat],
+      zoom: initialZoom
+    });
+    map.addControl(new maplibregl.NavigationControl(), 'top-right');
+    map.getCanvas().style.cursor = 'crosshair';
+
+    // Location marker from search
+    const searchPopup = new maplibregl.Popup({ offset: 25 }).setText("Starting Location");
+    const searchMarker = new maplibregl.Marker({ color: "#ef4444" })
+      .setLngLat([initialLng, initialLat])
+      .setPopup(searchPopup)
+      .addTo(map);
+
+    // Polygon drawing state
+    let fieldCoords = [];
+    let vertexMarkers = [];
+
+    function addPolygonLayers() {
+      if (!map.getSource('field-poly')) {
+        map.addSource('field-poly', {
+          type: 'geojson',
+          data: { type: 'FeatureCollection', features: [] }
+        });
+        map.addLayer({
+          id: 'field-fill',
+          type: 'fill',
+          source: 'field-poly',
+          paint: { 'fill-color': '#22c55e', 'fill-opacity': 0.32 }
+        });
+        map.addLayer({
+          id: 'field-outline',
+          type: 'line',
+          source: 'field-poly',
+          paint: { 'line-color': '#16a34a', 'line-width': 2.5 }
+        });
+      }
+      updatePolygonGeometry();
+    }
+
+    map.on('load', addPolygonLayers);
+    map.on('style.load', addPolygonLayers);
+
+    // Spherical polygon area in square meters -> Acres
+    function computeAcres(coords) {
+      if (coords.length < 3) return 0;
+      const R = 6378137.0;
+      let area = 0;
+      const n = coords.length;
+      for (let i = 0; i < n; i++) {
+        const [lng1, lat1] = coords[i];
+        const [lng2, lat2] = coords[(i + 1) % n];
+        const radLng1 = lng1 * Math.PI / 180;
+        const radLat1 = lat1 * Math.PI / 180;
+        const radLng2 = lng2 * Math.PI / 180;
+        const radLat2 = lat2 * Math.PI / 180;
+        area += (radLng2 - radLng1) * (2 + Math.sin(radLat1) + Math.sin(radLat2));
+      }
+      const sqMeters = Math.abs(area * R * R / 2.0);
+      return sqMeters * 0.000247105381;
+    }
+
+    function updatePolygonGeometry() {
+      const src = map.getSource('field-poly');
+      const features = [];
+      if (fieldCoords.length >= 2) {
+        const ring = [...fieldCoords];
+        if (fieldCoords.length >= 3) ring.push(fieldCoords[0]);
+        features.push({
+          type: 'Feature',
+          geometry: {
+            type: fieldCoords.length >= 3 ? 'Polygon' : 'LineString',
+            coordinates: fieldCoords.length >= 3 ? [ring] : ring
+          }
+        });
+      }
+      if (src) {
+        src.setData({ type: 'FeatureCollection', features });
+      }
+
+      const acres = computeAcres(fieldCoords);
+      document.getElementById('ptCount').textContent = fieldCoords.length + (fieldCoords.length === 1 ? ' point' : ' points');
+      document.getElementById('acres').value = acres.toFixed(2);
+      document.getElementById('acreDisplay').textContent = acres.toFixed(2) + ' ac';
+      document.getElementById('kAcres').textContent = acres.toFixed(2) + ' ac';
+
+      const hint = document.getElementById('areaHint');
+      if (fieldCoords.length < 3) {
+        hint.textContent = 'Tap at least ' + (3 - fieldCoords.length) + ' more corner(s) on map';
+      } else {
+        const sqM = Math.round(acres / 0.000247105381);
+        hint.textContent = 'Traced field: ' + sqM.toLocaleString() + ' m²';
+        if (document.getElementById('crop').value !== '' && document.getElementById('pest').value !== '') {
+          runPrediction();
+        }
+      }
+    }
+
+    map.on('click', (e) => {
+      const pt = [e.lngLat.lng, e.lngLat.lat];
+      fieldCoords.push(pt);
+
+      const el = document.createElement('div');
+      el.style.width = '12px';
+      el.style.height = '12px';
+      el.style.borderRadius = '50%';
+      el.style.background = '#16a34a';
+      el.style.border = '2px solid #ffffff';
+      el.style.boxShadow = '0 1px 4px rgba(0,0,0,0.4)';
+
+      const mk = new maplibregl.Marker({ element: el }).setLngLat(pt).addTo(map);
+      vertexMarkers.push(mk);
+      updatePolygonGeometry();
+    });
+
+    function undoPoint() {
+      if (fieldCoords.length === 0) return;
+      fieldCoords.pop();
+      const mk = vertexMarkers.pop();
+      if (mk) mk.remove();
+      updatePolygonGeometry();
+    }
+
+    function clearField() {
+      fieldCoords = [];
+      vertexMarkers.forEach(m => m.remove());
+      vertexMarkers = [];
+      updatePolygonGeometry();
+    }
+
+    // Toggle Satellite / Street
+    const toggleBtn = document.getElementById('style-toggle');
+    toggleBtn.addEventListener('click', () => {
+      isSatellite = !isSatellite;
+      map.setStyle(isSatellite ? satelliteStyle : streetStyle);
+      toggleBtn.textContent = isSatellite ? "Switch to Street Map" : "Switch to Satellite";
+    });
+
+    // Place Search Logic (Photon OpenStreetMap Geocoder)
+    const searchInput = document.getElementById('search-input');
+    const resultsList = document.getElementById('results-list');
+    const clearBtn = document.getElementById('clear-btn');
+    let debounceTimer;
+
+    searchInput.addEventListener('input', () => {
+      const query = searchInput.value.trim();
+      clearBtn.style.display = query ? 'block' : 'none';
+      clearTimeout(debounceTimer);
+      if (query.length < 2) {
+        resultsList.style.display = 'none';
+        return;
+      }
+      debounceTimer = setTimeout(() => fetchPlaces(query), 300);
+    });
+
+    async function fetchPlaces(query) {
+      try {
+        const center = map.getCenter();
+        const url = `https://photon.komoot.io/api/?q=${encodeURIComponent(query)}&limit=6&lat=${center.lat}&lon=${center.lng}`;
+        const response = await fetch(url);
+        const data = await response.json();
+        renderResults(data.features || []);
+      } catch (err) {
+        console.error("Search failed:", err);
+      }
+    }
+
+    function renderResults(features) {
+      resultsList.innerHTML = '';
+      if (features.length === 0) {
+        const li = document.createElement('li');
+        li.textContent = 'No places found';
+        resultsList.appendChild(li);
+        resultsList.style.display = 'block';
+        return;
+      }
+      features.forEach(feature => {
+        const props = feature.properties;
+        const [lng, lat] = feature.geometry.coordinates;
+        const name = props.name || props.street || props.city || "Unnamed Place";
+        const subParts = [props.street, props.city, props.state, props.country]
+          .filter((val, idx, arr) => val && val !== name && arr.indexOf(val) === idx);
+        const details = subParts.join(', ');
+
+        const li = document.createElement('li');
+        li.innerHTML = `<span class="place-name">${escapeHtml(name)}</span>` +
+                       (details ? `<span class="place-details">${escapeHtml(details)}</span>` : '');
+        li.addEventListener('click', () => {
+          selectPlace(lng, lat, name, details, props.extent);
+        });
+        resultsList.appendChild(li);
+      });
+      resultsList.style.display = 'block';
+    }
+
+    function selectPlace(lng, lat, name, details, extent) {
+      searchInput.value = name;
+      resultsList.style.display = 'none';
+      const label = details ? `${name} (${details})` : name;
+      searchPopup.setText(label);
+      searchMarker.setLngLat([lng, lat]).addTo(map);
+      if (!searchPopup.isOpen()) searchMarker.togglePopup();
+
+      if (extent && extent.length === 4) {
+        map.fitBounds([[extent[0], extent[1]], [extent[2], extent[3]]], { padding: 50, maxZoom: 17, duration: 1200 });
+      } else {
+        map.flyTo({ center: [lng, lat], zoom: 17, duration: 1200 });
+      }
+    }
+
+    clearBtn.addEventListener('click', () => {
+      searchInput.value = '';
+      resultsList.style.display = 'none';
+      clearBtn.style.display = 'none';
+      searchInput.focus();
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('.search-wrapper')) resultsList.style.display = 'none';
+    });
+
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    // =========================================================
+    // 2. QR SCANNER & AGRONOMIC DOSAGE ENGINE
+    // =========================================================
     const CROPS = ["Chilli", "Maize", "Rice", "Sugar Cane", "Wheat"];
     const PESTICIDES = [
       "Chlorantraniliprole",
@@ -295,8 +639,6 @@
       "Spiromesifen"
     ];
 
-    // Exact agronomic pairing & dosage rules from the dataset
-    // Key format: "cropIdx-pestIdx" -> { cmin, cmax, waterPerAcre, confidence }
     const COMPAT_RULES = {
       "0-4": { cmin: 160.0, cmax: 160.0, water: 200.0, conf: 99.6 }, // Chilli + Spiromesifen
       "1-3": { cmin: 100.0, cmax: 100.0, water: 200.0, conf: 99.5 }, // Maize + Spinetoram
@@ -311,18 +653,6 @@
     let totalPredictions = 0;
     let totalIncompatible = 0;
     let alertTimer = null;
-
-    const rEl = document.getElementById('acreRange');
-    const nEl = document.getElementById('acres');
-    const lEl = document.getElementById('acreLbl');
-
-    function setAc(v) {
-      rEl.value = v;
-      nEl.value = v;
-      lEl.textContent = parseFloat(v).toFixed(1) + ' ac';
-    }
-    rEl.addEventListener('input', () => setAc(rEl.value));
-    nEl.addEventListener('input', () => { if (nEl.value) setAc(nEl.value); });
 
     function fmtTime(s) {
       return Math.floor(s / 60) + 'm ' + (s % 60) + 's';
@@ -348,7 +678,6 @@
       }
     }
 
-    // Map scanned QR string to pesticide index (0..4)
     function resolvePesticideIndex(raw) {
       const clean = (raw || "").trim();
       const up = clean.toUpperCase();
@@ -361,7 +690,6 @@
       return -1;
     }
 
-    // Pure-JS QR Decoder (works 100% offline in browser)
     function decodeQrOffline(imageData) {
       const w = imageData.width, h = imageData.height, d = imageData.data;
       const gray = new Uint8Array(w * h);
@@ -561,7 +889,7 @@
             status.className = "qr-status ok";
             status.textContent = "Scanned: " + PESTICIDES[idx] + " (" + raw + ")";
 
-            if (document.getElementById("crop").value !== "") {
+            if (document.getElementById("crop").value !== "" && parseFloat(document.getElementById("acres").value) > 0) {
               runPrediction();
             }
           } else {
@@ -580,8 +908,13 @@
     function runPrediction() {
       const cStr = document.getElementById('crop').value;
       const pStr = document.getElementById('pest').value;
-      const acres = parseFloat(nEl.value);
-      if (cStr === '' || pStr === '' || isNaN(acres) || acres <= 0) return;
+      const acres = parseFloat(document.getElementById('acres').value);
+
+      if (isNaN(acres) || acres <= 0) {
+        alert("Please tap at least 3 corners on the satellite map to trace your field boundary.");
+        return;
+      }
+      if (cStr === '' || pStr === '') return;
 
       const t0 = performance.now();
       const cIdx = parseInt(cStr, 10);
@@ -595,7 +928,6 @@
       const waterL = compatible ? rule.water * acres : 0.0;
       const elapsedMs = Math.max(0.1, performance.now() - t0);
 
-      // Update UI Output Panel
       document.getElementById('emptyMsg').style.display = 'none';
       document.getElementById('outPanel').style.display = 'block';
 
@@ -626,14 +958,12 @@
       }
       document.getElementById('oLat').textContent = 'Inference time: ' + elapsedMs.toFixed(2) + ' ms';
 
-      // Trigger alert badge if incompatible
       if (!compatible) {
         setAlertState(true);
         totalIncompatible++;
       }
       totalPredictions++;
 
-      // Push to in-memory log buffer
       logs.unshift({
         c: CROPS[cIdx],
         p: PESTICIDES[pIdx],
@@ -663,7 +993,7 @@
         const cTxt = x.ok
           ? (Math.abs(x.cmax - x.cmin) < 5.0 ? x.cmin.toFixed(1) : x.cmin.toFixed(1) + '-' + x.cmax.toFixed(1))
           : '0.0';
-        return '<tr><td>' + fmtTime(x.t) + '</td><td><b>' + x.c + '</b></td><td>' + x.p + '</td><td>' + x.a.toFixed(1) + '</td>'
+        return '<tr><td>' + fmtTime(x.t) + '</td><td><b>' + x.c + '</b></td><td>' + x.p + '</td><td>' + x.a.toFixed(2) + '</td>'
           + '<td>' + x.m.toFixed(1) + '%</td><td>' + cTxt + '</td><td>' + (x.ok ? x.w.toFixed(1) : '0.0') + '</td>'
           + '<td><span class="badge ' + (x.ok ? 'b-ok">COMPATIBLE' : 'b-no">INCOMPATIBLE') + '</span></td></tr>';
       }).join('');
